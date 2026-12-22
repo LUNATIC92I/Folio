@@ -5,7 +5,7 @@
  */
 (() => {
   "use strict";
-  const { $, $$, loop, fit, reduced } = window.HBH;
+  const { $, $$, loop, fit, reduced, toast, openSheet } = window.HBH;
   const COL = { info: "#2F7BFF", susp: "#00A6CC", crit: "#F0506A", ink: "#F5F7FA", mute: "#929BAD", line: "rgba(146,170,220,.14)", bg: "#0D1424" };
   const NAME = { info: "Informatif", susp: "Suspect", crit: "Critique", soc: "Analyste" };
   const KEYS = ["info", "susp", "crit"];
@@ -42,6 +42,13 @@
     ]
   };
 
+  /* Contacts du radar, alimentés par le flux */
+  const blips = [];
+  const contact = (sev, src) => {
+    blips.push({ a: Math.random() * 6.2832, r: 0.2 + Math.random() * 0.72, sev, src, born: performance.now(), seen: false });
+    if (blips.length > 16) blips.shift();
+  };
+
   /* ------------------------------------------------- Flux */
   const stream = $("#stream");
   const log = (sev, msg, src, tactic) => {
@@ -55,6 +62,7 @@
     stream.prepend(li);
     while (stream.children.length > 70) stream.lastChild.remove();
     if (tactic) state.tactics[tactic]++;
+    if (sev === "susp" || sev === "crit") contact(sev, src);
   };
   $$("[data-sev]").forEach((b) => b.addEventListener("click", () => {
     $$("[data-sev]").forEach((x) => x.setAttribute("aria-pressed", x === b));
@@ -77,11 +85,124 @@
       rows[k].b.textContent = v;
       rows[k].i.style.setProperty("--w", `${(v / max) * 100}%`);
     }
-    const f = (x) => x.toLocaleString("fr-FR"), t = state.total;
-    $("#k-total").textContent = f(t.info + t.susp + t.crit);
-    $("#k-susp").textContent = f(t.susp);
-    $("#k-crit").textContent = f(t.crit);
+    const t = state.total;
+    KPI[0].to = t.info + t.susp + t.crit;
+    KPI[1].to = t.susp;
+    KPI[2].to = t.crit;
+    if (reduced) rollKpi(1);
   };
+  /* Compteurs : la valeur affichée rejoint la valeur réelle en douceur */
+  const KPI = ["#k-total", "#k-susp", "#k-crit"].map((s) => ({ el: $(s), now: 0, to: 0, shown: -1 }));
+  const rollKpi = (k) => KPI.forEach((c) => {
+    c.now = Math.abs(c.to - c.now) < 0.6 ? c.to : c.now + (c.to - c.now) * k;
+    const v = Math.round(c.now);
+    if (v !== c.shown) { c.el.textContent = v.toLocaleString("fr-FR"); c.shown = v; }
+  });
+
+  /* ------------------------------------------------- Indicateurs simulés (domaines .example, RFC 2606) */
+  const iocs = $("#iocs");
+  const hex = (n) => Array.from({ length: n }, () => "0123456789abcdef"[int(0, 15)]).join("");
+  const addIoc = () => {
+    const [type, value] = pick([() => ["IP", ip()], () => ["Domaine", `${pick(["login", "update", "cdn", "secure"])}-${hex(4)}.example`], () => ["SHA-256", `${hex(8)}…${hex(6)}`], () => ["URL", `hxxps://${hex(5)}.example/${pick(["a", "doc", "verify"])}`]])();
+    const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("code"), c = document.createElement("em");
+    a.textContent = type;
+    b.textContent = value;
+    c.textContent = pick(["Bloqué", "Surveillé", "Surveillé", "À qualifier"]);
+    li.className = "new";
+    li.append(a, b, c);
+    iocs.prepend(li);
+    while (iocs.children.length > 7) iocs.lastChild.remove();
+  };
+  const tabs = $$("[role=tab]", box);
+  const select = (tab, focus) => {
+    tabs.forEach((x) => {
+      const on = x === tab, view = document.getElementById(x.getAttribute("aria-controls"));
+      x.setAttribute("aria-selected", on);
+      x.tabIndex = on ? 0 : -1;
+      view.hidden = !on;
+      if (on && !reduced && view.animate) view.animate([{ opacity: 0, transform: `translateX(${tabs.indexOf(x) ? 26 : -26}px)` }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.7,.2,1)" });
+    });
+    if (focus) tab.focus();
+  };
+  tabs.forEach((x, i) => {
+    x.addEventListener("click", () => select(x));
+    x.addEventListener("keydown", (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); select(tabs[(i + 1) % tabs.length], true); } });
+  });
+
+  /* ------------------------------------------------- Radar */
+  const rad = $("#c-radar"), radNote = $("#radar-note");
+  const drawRadar = (t) => {
+    const { ctx, w, h } = fit(rad);
+    if (!w) return;
+    const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 12, sw = reduced ? 5.2 : (t * 1.15) % 6.2832, now = performance.now();
+    ctx.clearRect(0, 0, w, h);
+    const bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    bg.addColorStop(0, "rgba(23,107,255,.26)");
+    bg.addColorStop(1, "rgba(23,107,255,.05)");
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, 6.2832);
+    ctx.fill();
+    if (ctx.createConicGradient) {
+      const g = ctx.createConicGradient(sw, cx, cy);
+      g.addColorStop(0, "rgba(0,212,255,0)");
+      g.addColorStop(0.78, "rgba(0,212,255,0)");
+      g.addColorStop(1, "rgba(0,212,255,.5)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(110,170,255,.3)";
+    [1 / 3, 2 / 3, 1].forEach((k) => { ctx.beginPath(); ctx.arc(cx, cy, R * k, 0, 6.2832); ctx.stroke(); });
+    ctx.beginPath();
+    ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R);
+    ctx.stroke();
+    for (let i = 0; i < 72; i++) {
+      const a = (i / 72) * 6.2832, l = i % 6 ? 4 : 9;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+      ctx.lineTo(cx + Math.cos(a) * (R - l), cy + Math.sin(a) * (R - l));
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "#7DEBFF";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(sw) * R, cy + Math.sin(sw) * R);
+    ctx.stroke();
+    for (let i = blips.length - 1; i >= 0; i--) {
+      const b = blips[i], age = (now - b.born) / 1000;
+      if (age > 26) { blips.splice(i, 1); continue; }
+      const since = ((sw - b.a + 6.2832) % 6.2832) / 1.15;
+      if (!b.seen && since < 0.2) b.seen = true;
+      if (!b.seen && !reduced) continue;
+      const lit = reduced ? 1 : Math.max(0.22, 1 - since / 4.2) * Math.min(1, (26 - age) / 4);
+      const x = cx + Math.cos(b.a) * b.r * R, y = cy + Math.sin(b.a) * b.r * R, crit = b.sev === "crit";
+      ctx.globalAlpha = lit;
+      ctx.fillStyle = crit ? COL.crit : "#4FDCF7";
+      ctx.beginPath();
+      if (crit) { ctx.moveTo(x, y - 6); ctx.lineTo(x + 6, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 6, y); ctx.closePath(); } else ctx.arc(x, y, 3.5, 0, 6.2832);
+      ctx.fill();
+      if (since < 1 && !reduced) {
+        ctx.strokeStyle = ctx.fillStyle;
+        ctx.globalAlpha = (1 - since) * 0.8;
+        ctx.beginPath();
+        ctx.arc(x, y, 6 + since * 16, 0, 6.2832);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    const n = blips.filter((b) => b.seen || reduced).length, text = `${n} contact${n > 1 ? "s" : ""}`;
+    if (radNote.textContent !== text && !radNote.dataset.lock) radNote.textContent = text;
+  };
+  rad.addEventListener("pointermove", (e) => {
+    const w = rad.clientWidth, h = rad.clientHeight, R = Math.min(w, h) / 2 - 12;
+    const b = blips.find((q) => (q.seen || reduced) && Math.hypot(w / 2 + Math.cos(q.a) * q.r * R - e.offsetX, h / 2 + Math.sin(q.a) * q.r * R - e.offsetY) < 14);
+    if (b) { radNote.dataset.lock = "1"; radNote.textContent = `${NAME[b.sev]}, ${b.src}`; } else delete radNote.dataset.lock;
+  });
+  rad.addEventListener("pointerleave", () => { delete radNote.dataset.lock; });
 
   /* ------------------------------------------------- Endpoints */
   const grid = $("#endpoints"), cells = Array.from({ length: HOSTS }, () => grid.appendChild(document.createElement("i")));
@@ -189,6 +310,17 @@
       ctx.stroke();
     });
     ctx.setLineDash([]);
+    // Balayage émis par le SIEM : il interroge la topologie en continu.
+    if (ctx.createConicGradient && !reduced) {
+      const [sx, sy] = at("siem"), a = (t * 0.8) % 6.2832, R = Math.min(w, h) * 0.62, g = ctx.createConicGradient(a, sx, sy);
+      g.addColorStop(0, "rgba(0,212,255,0)");
+      g.addColorStop(0.82, "rgba(0,212,255,0)");
+      g.addColorStop(1, "rgba(0,212,255,.2)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(sx, sy, R, 0, 6.2832);
+      ctx.fill();
+    }
     if (!state.paused && !reduced && packets.length < 26 && Math.random() < 0.3) {
       const e = pick(EDGES), back = Math.random() < 0.4;
       packets.push({ a: e[back ? 1 : 0], b: e[back ? 0 : 1], p: 0, v: 0.35 + Math.random() * 0.5 });
@@ -249,8 +381,9 @@
     log(sev, msg, src, tac);
     flicker();
     paint();
+    if (Math.random() < 0.6) addIoc();
     if (hover >= 0) showTip();
-    if (reduced) { drawEvents(); drawNet(0); }
+    if (reduced) { drawEvents(); drawNet(0); drawRadar(0); }
   };
 
   /* ------------------------------------------------- Scénario de réponse */
@@ -283,7 +416,7 @@
     run.disabled = s < 5;
     run.textContent = s < 5 ? "Scénario en cours" : "Rejouer le scénario";
     if (s === 3) { state.nodes = { ws: "iso" }; cells[BAD].className = "iso"; }
-    if (s === 5) { state.nodes = {}; cells[BAD].className = "a1"; }
+    if (s === 5) { state.nodes = {}; cells[BAD].className = "a1"; toast("Incident de démonstration clos", "ok"); }
     paint();
     if (reduced || state.paused) drawNet(0);
   };
@@ -292,6 +425,7 @@
     timers.forEach(clearTimeout);
     if (state.paused) pause(false);
     state.since = Date.now();
+    toast("Scénario de démonstration lancé");
     go(1);
     timers = T0.map(([sev, msg, src, tac, fx], i) => setTimeout(() => {
       log(sev, msg, src, tac);
@@ -317,7 +451,75 @@
   };
   pauseBtn.addEventListener("click", () => pause(!state.paused));
 
+  /* ------------------------------------------------- Investigation d'une alerte de démonstration */
+  const ALERTS = [
+    { sev: "crit", title: "Phishing suivi d'une exécution de code", host: "DEMO-WS-019", tech: "T1566.002, T1059.001", src: "Messagerie et EDR", real: true,
+      steps: [["Examiner le message", "Le domaine expéditeur a été créé deux jours plus tôt. Le lien mène à une fausse page de connexion."], ["Analyser le processus", "powershell.exe a été lancé depuis le navigateur avec une commande encodée."], ["Vérifier le réseau", "L'hôte contacte 203.0.113.24 toutes les 60 secondes, une adresse jamais vue auparavant."]],
+      why: "Le message, le processus et la balise réseau forment une chaîne cohérente. Il faut isoler le poste et révoquer les sessions." },
+    { sev: "susp", title: "Connexions depuis deux pays en dix minutes", host: "DEMO-IDP", tech: "T1078", src: "Identités", real: false,
+      steps: [["Comparer les adresses", "La seconde adresse, 198.51.100.7, appartient à la passerelle VPN de l'organisation fictive."], ["Contrôler l'appareil", "Les deux connexions viennent du même appareil, connu et conforme."], ["Relire l'activité", "Aucune action sensible ni changement de paramètre après la connexion."]],
+      why: "Le VPN explique le changement de pays. L'alerte est close et la règle peut exclure la passerelle connue." },
+    { sev: "crit", title: "Lecture massive de fichiers sensibles", host: "DEMO-FS-02", tech: "T1039, T1560", src: "Sécurité des données", real: true,
+      steps: [["Mesurer l'écart", "Le compte a ouvert 4 200 fichiers en vingt minutes, contre une trentaine par jour d'habitude."], ["Identifier le compte", "Il s'agit d'un compte de service, utilisé hors de sa plage horaire et depuis un poste inhabituel."], ["Suivre les données", "Une archive protégée par mot de passe a été créée dans un dossier temporaire."]],
+      why: "Volume, horaire et archive indiquent une collecte avant exfiltration. Il faut désactiver le compte et préserver les traces." },
+    { sev: "susp", title: "Balayage de ports sur le réseau interne", host: "DEMO-SRV-07", tech: "T1046", src: "Pare-feu", real: false,
+      steps: [["Identifier la source", "DEMO-SRV-07 héberge le scanner de vulnérabilités de l'environnement fictif."], ["Vérifier le calendrier", "L'horaire correspond à l'analyse hebdomadaire planifiée."], ["Contrôler l'hôte", "Aucun processus inconnu et aucune connexion externe."]],
+      why: "L'activité est légitime et planifiée. La source peut être ajoutée aux exceptions documentées." }
+  ];
+  const queue = $("#queue"), sheet = $("#alert-sheet"), body = $("#alert-body"), qNote = $("#queue-note");
+  const make = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt) n.textContent = txt; return n; };
+  const count = () => { const n = ALERTS.filter((a) => a.done).length; qNote.textContent = `${n} sur ${ALERTS.length}`; return n; };
+
+  const verdict = (a, said, zone, row) => {
+    a.done = true;
+    const ok = said === a.real;
+    zone.replaceChildren(make("p", `verdict ${ok ? "ok" : "ko"}`, `${ok ? "Bonne analyse." : "Pas tout à fait."} ${a.real ? "Incident confirmé." : "Faux positif."}`), make("p", "", a.why));
+    row.classList.add("is-done");
+    $("em", row).textContent = a.real ? "Incident confirmé" : "Faux positif";
+    log("soc", `${a.title} : ${a.real ? "incident confirmé" : "faux positif"}`, a.host);
+    if (count() === ALERTS.length) toast("Toutes les alertes de démonstration sont traitées", "ok");
+  };
+  const openAlert = (a, row) => {
+    const title = make("h2", "", a.title), facts = make("dl", "alert-facts"), list = make("ol", "probe"), zone = make("div", "alert-zone");
+    title.id = "alert-title";
+    zone.setAttribute("aria-live", "polite");
+    [["Sévérité", NAME[a.sev]], ["Hôte", a.host], ["Techniques", a.tech], ["Source", a.src]].forEach(([k, v]) => { const d = make("div"); d.append(make("dt", "", k), make("dd", "", v)); facts.append(d); });
+    let at = 0;
+    const next = make("button", "btn btn-primary", a.steps[0][0]);
+    next.type = "button";
+    a.steps.forEach(([name]) => list.append(make("li", "", name)));
+    next.addEventListener("click", () => {
+      const li = list.children[at];
+      li.classList.add("is-open");
+      li.append(make("p", "", a.steps[at][1]));
+      at++;
+      if (at < a.steps.length) { next.textContent = a.steps[at][0]; return; }
+      const yes = make("button", "btn", "Incident confirmé"), no = make("button", "btn", "Faux positif"), row2 = make("div", "alert-choice");
+      yes.type = no.type = "button";
+      yes.addEventListener("click", () => verdict(a, true, zone, row));
+      no.addEventListener("click", () => verdict(a, false, zone, row));
+      row2.append(yes, no);
+      zone.replaceChildren(make("p", "", "Les éléments sont réunis. Quelle est votre conclusion ?"), row2);
+      yes.focus();
+    });
+    zone.append(next);
+    body.replaceChildren(make("p", "alert-demo", "Alerte de démonstration"), title, facts, make("h3", "", "Étapes d'investigation"), list, zone);
+    openSheet(sheet, row);
+  };
+  ALERTS.forEach((a) => {
+    const li = make("li"), b = make("button", `alert ${a.sev}`);
+    b.type = "button";
+    b.setAttribute("aria-haspopup", "dialog");
+    b.append(make("strong", "", a.title), make("span", "", `${NAME[a.sev]}, ${a.host}`), make("em", "", "Investiguer"));
+    b.addEventListener("click", () => openAlert(a, b));
+    li.append(b);
+    queue.append(li);
+  });
+  count();
+
   /* ------------------------------------------------- Démarrage */
+  Object.keys(state.tactics).forEach((k) => { state.tactics[k] = int(1, 5); });
+  for (let i = 0; i < 6; i++) addIoc();
   for (let i = 0; i < BINS; i++) { const b = bin(); state.bins.push(b); KEYS.forEach((k) => { state.total[k] += b[k]; }); }
   for (let i = 0; i < 12; i++) { const s = i % 3 === 1 ? "susp" : "info", [m, src, tac] = pick(FEED[s])(); log(s, m, src, tac); }
   $$(".new", stream).forEach((n) => n.classList.remove("new"));
@@ -332,7 +534,8 @@
     else clock.textContent = state.stage === 5 ? "Incident clos" : "En veille";
   }, 500);
   setInterval(() => { if (visible && !state.paused && !document.hidden) tick(); }, reduced ? 4000 : 1700);
-  loop(cv, (t, dt) => drawEvents(dt), 40);
+  loop(cv, (t, dt) => { if (!reduced) rollKpi(1 - Math.exp(-dt * 7)); drawEvents(dt); }, 40);
+  loop(rad, (t) => { if (!state.paused || reduced) drawRadar(t); }, 40);
   loop(net, (t, dt) => drawNet(t, state.paused ? 0 : dt), 40);
-  new ResizeObserver(() => { drawEvents(); drawNet(0); }).observe(box);
+  new ResizeObserver(() => { drawEvents(); drawNet(0); if (reduced) drawRadar(0); }).observe(box);
 })();

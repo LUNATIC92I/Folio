@@ -23,10 +23,11 @@ window.HBH.config = {
   },
 
   // Dates libres, ex. { start: "Janvier 2022", end: "Aujourd'hui" }
+  // details : lignes ajoutées au détail du poste, ex. ["Administration du parc informatique."]
   experience: {
-    bad:    { start: "", end: "" },
-    wfp:    { start: "", end: "" },
-    adetic: { start: "", end: "" }
+    bad:    { start: "", end: "", details: [] },
+    wfp:    { start: "", end: "", details: [] },
+    adetic: { start: "", end: "", details: [] }
   },
 
   // status : "acquise" | "preparation" | "objectif"

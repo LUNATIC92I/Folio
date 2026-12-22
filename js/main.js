@@ -17,6 +17,41 @@
   /** Appareil modeste : moins de particules et de pixels à calculer. */
   HBH.lite = innerWidth < 861 || (navigator.hardwareConcurrency || 8) <= 4;
 
+  /** Qualité courante (1 ou 0,5), abaissée par particles.js si la cadence chute. */
+  HBH.quality = HBH.lite ? 0.6 : 1;
+
+  /** Notification brève. Le contenu est toujours du texte. */
+  HBH.toast = (text, kind = "info") => {
+    const box = $("#toasts"), n = document.createElement("div");
+    n.className = `toast ${kind}`;
+    n.textContent = text;
+    box.append(n);
+    while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(() => { n.classList.add("is-out"); setTimeout(() => n.remove(), 400); }, 4200);
+  };
+
+  /** Ouvre une fiche en la faisant naître de la carte cliquée, et l'y fait revenir à la fermeture. */
+  HBH.openSheet = (d, origin) => {
+    d.showModal();
+    d.scrollTop = 0;
+    root.style.overflow = "hidden";
+    d._origin = origin;
+    if (HBH.reduced || !d.animate) return;
+    d.animate([{ transform: fromCard(d, origin), opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: "none", opacity: 1 }], { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" });
+  };
+  const fromCard = (d, origin) => {
+    const b = d.getBoundingClientRect(), o = origin && origin.isConnected ? origin.getBoundingClientRect() : null;
+    if (!o || !o.width) return "translateY(24px) scale(.97)";
+    return `translate(${o.left + o.width / 2 - b.left - b.width / 2}px, ${o.top + o.height / 2 - b.top - b.height / 2}px) scale(${o.width / b.width}, ${o.height / b.height})`;
+  };
+  HBH.closeSheet = (d) => {
+    if (d._closing || !d.open) return;
+    if (HBH.reduced || !d.animate) { d.close(); return; }
+    d._closing = true;
+    const a = d.animate([{ transform: "none", opacity: 1 }, { transform: fromCard(d, d._origin), opacity: 0 }], { duration: 300, easing: "cubic-bezier(.5,0,.8,.4)" });
+    a.onfinish = a.oncancel = () => { d._closing = false; d.close(); };
+  };
+
   /**
    * Boucle d'animation partagée par les canvas : tourne seulement si l'élément
    * est à l'écran et l'onglet visible. Une seule image si mouvement réduit.
@@ -88,6 +123,11 @@
       const el = $(`[data-job="${k}"] [data-dates]`);
       const txt = [d.start, d.end].filter(Boolean).join(" à ");
       if (el && txt) { el.textContent = txt; el.hidden = false; }
+      const extra = $(`[data-extra="${k}"]`) || $(`#missions-${k} .missions`);
+      if (extra && d.details && d.details.length) {
+        d.details.forEach((x) => { const li = document.createElement("li"); li.textContent = x; extra.append(li); });
+        extra.hidden = false;
+      }
     }
 
     const LABEL = { acquise: "Obtenue", preparation: "En préparation", objectif: "Objectif" };
@@ -129,7 +169,7 @@
 
   /* ---------------------------------------------------------------- Navigation */
   const initNav = () => {
-    const bar = $("#topbar"), prog = $(".progress i"), top = $(".to-top"), marker = $(".nav-marker");
+    const bar = $("#topbar"), prog = $(".progress i"), top = $(".to-top"), marker = $(".nav-marker"), pill = $(".nav-hover");
     const burger = $(".burger"), menu = $("#mobile-menu"), behind = [$("#main"), $(".footer")];
     $$("li", menu).forEach((li, i) => li.style.setProperty("--i", i));
 
@@ -138,7 +178,8 @@
       queued = false;
       const max = root.scrollHeight - innerHeight;
       const p = max > 0 ? Math.min(scrollY / max, 1) : 0;
-      bar.classList.toggle("is-solid", scrollY > 24);
+      bar.style.setProperty("--s", Math.min(scrollY / 260, 1).toFixed(3));
+      bar.classList.toggle("is-solid", scrollY > 60);
       top.classList.toggle("is-on", scrollY > innerHeight * 0.8);
       prog.style.transform = `scaleX(${p})`;
       top.style.setProperty("--p", p);
@@ -153,12 +194,21 @@
       marker.style.transform = `translateX(${a.offsetLeft + pad}px) scaleX(${a.offsetWidth - 2 * pad})`;
       marker.style.opacity = 1;
     };
+    // Pastille qui glisse d'un lien à l'autre au survol
+    $$(".nav a").forEach((a) => a.addEventListener("pointerenter", () => {
+      pill.style.transform = `translateX(${a.offsetLeft}px)`;
+      pill.style.width = `${a.offsetWidth}px`;
+      pill.style.opacity = 1;
+    }));
+    $(".nav").addEventListener("pointerleave", () => { pill.style.opacity = 0; });
+
     const io = new IntersectionObserver((es) => es.forEach((e) => {
       if (!e.isIntersecting) return;
       $$("[data-nav]").forEach((a) => {
         if (a.dataset.nav === e.target.id) a.setAttribute("aria-current", "true");
         else a.removeAttribute("aria-current");
       });
+      root.dataset.section = e.target.id;
       moveMarker();
     }), { rootMargin: "-45% 0px -54% 0px" });
     $$("main > section[id]").forEach((s) => io.observe(s));
@@ -195,18 +245,18 @@
   const initFold = () => $$(".job-toggle").forEach((b) => b.addEventListener("click", () => {
     const open = b.getAttribute("aria-expanded") !== "true";
     b.setAttribute("aria-expanded", open);
-    b.textContent = open ? "Masquer les missions" : "Afficher les missions";
+    b.textContent = `${open ? "Masquer" : "Afficher"} ${b.dataset.what}`;
     document.getElementById(b.getAttribute("aria-controls")).classList.toggle("is-shut", !open);
     setTimeout(() => window.ScrollTrigger && window.ScrollTrigger.refresh(), 600);
   }));
 
   const initSheets = () => {
     $$("[data-open]").forEach((b) => b.addEventListener("click", () => {
-      document.getElementById(b.dataset.open).showModal();
-      root.style.overflow = "hidden";
+      HBH.openSheet(document.getElementById(b.dataset.open), b.closest(".project"));
     }));
     $$("dialog").forEach((d) => {
-      d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
+      d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("[data-close]")) HBH.closeSheet(d); });
+      d.addEventListener("cancel", (e) => { if (e.cancelable) { e.preventDefault(); HBH.closeSheet(d); } });
       d.addEventListener("close", () => { root.style.overflow = ""; });
     });
   };
@@ -231,6 +281,7 @@
       else if (f.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) msg = "Saisissez une adresse valide, par exemple nom@domaine.com.";
       else if (f.minLength > 0 && v.length < f.minLength) msg = `Le message doit compter au moins ${f.minLength} caractères.`;
       f.setAttribute("aria-invalid", !!msg);
+      f.closest(".field").classList.toggle("is-ok", !msg);
       document.getElementById(f.getAttribute("aria-describedby")).textContent = msg;
       return !msg;
     };
@@ -263,7 +314,9 @@
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const bad = fields.filter((f) => !check(f));
-      if (bad.length) { bad[0].focus(); say("ko", "Vérifiez les champs signalés."); return; }
+      if (bad.length) {
+        if (!HBH.reduced) bad.forEach((f, i) => f.closest(".field").animate([0, -7, 6, -4, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 380, delay: i * 45 }));
+        bad[0].focus(); say("ko", "Vérifiez les champs signalés."); return; }
       const data = Object.fromEntries(new FormData(form));
       if (data._gotcha) return;
       delete data._gotcha;
@@ -285,7 +338,8 @@
         const body = await res.json().catch(() => ({}));
         if (!res.ok || body.success === false) throw new Error(String(res.status));
         form.reset();
-        fields.forEach((f) => f.removeAttribute("aria-invalid"));
+        fields.forEach((f) => { f.removeAttribute("aria-invalid"); f.closest(".field").classList.remove("is-ok"); });
+        HBH.toast("Message envoyé", "ok");
         say("ok", "Message envoyé. Merci, je vous répondrai dès que possible.");
       } catch {
         offerAlternative("L'envoi a échoué. Votre message n'a pas été transmis et reste dans le formulaire.", data);
@@ -320,7 +374,9 @@
       .then(() => bar.style.setProperty("--load", 1));
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     // Au moins le temps de lire le monogramme, jamais plus de 3,5 s sur réseau lent.
-    await Promise.race([Promise.all([ready, wait(HBH.reduced ? 0 : 1100)]), wait(3500)]);
+    // Un clic, une touche ou un défilement passe l'introduction.
+    const skip = new Promise((r) => ["pointerdown", "keydown", "wheel", "touchmove"].forEach((n) => addEventListener(n, r, { once: true, passive: true })));
+    await Promise.race([Promise.all([ready, wait(HBH.reduced ? 0 : 1500)]), wait(3500), skip]);
     root.classList.remove("is-loading");
     HBH.started = true;
     document.dispatchEvent(new Event("hbh:start"));

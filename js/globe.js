@@ -16,7 +16,9 @@
   const LINKS = [["ndj", "abj"], ["abj", "par"], ["abj", "tun"], ["abj", "nyc"], ["abj", "jnb"], ["abj", "sao"], ["ndj", "nbo"], ["par", "dxb"], ["nbo", "sin"], ["lon", "nyc"], ["dxb", "tyo"], ["sin", "tyo"]];
 
   /* Rotation commune : départ centré entre Abidjan et N'Djamena, glisser pour tourner. */
-  const view = { yaw: -12 * RAD, pitch: 9 * RAD, vel: 0, drag: null };
+  const view = { yaw: -12 * RAD, pitch: 9 * RAD, vel: 0, drag: null, born: reduced ? -9 : Infinity };
+  const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
+  if (window.HBH.fine && !reduced) addEventListener("pointermove", (e) => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; }, { passive: true });
   let redraw = () => {};
   box.addEventListener("pointerdown", (e) => { view.drag = [e.clientX, e.clientY]; box.setPointerCapture(e.pointerId); });
   box.addEventListener("pointermove", (e) => {
@@ -30,6 +32,8 @@
   });
   ["pointerup", "pointercancel"].forEach((n) => box.addEventListener(n, () => { view.drag = null; }));
   const spin = (dt) => {
+    mouse.sx += (mouse.x - mouse.sx) * 0.06;
+    mouse.sy += (mouse.y - mouse.sy) * 0.06;
     if (view.drag) return;
     view.yaw += view.vel;
     view.vel *= 0.94;
@@ -88,12 +92,15 @@
   tilt.add(globe);
   scene.add(tilt);
   const time = { value: 0 }, dpr = { value: 1 }, sweep = { value: 0 };
+  const light = { value: new T.Vector3(-0.6, 0.6, 0.55) };
+  const shock = { value: new T.Vector3(0, 0, 1) }, shockT = { value: 99 };
   const glow = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
 
   // Corps opaque : masque la face arrière et capte une lumière rasante venue du haut à gauche.
   scene.add(new T.Mesh(new T.SphereGeometry(0.985, 64, 48), new T.ShaderMaterial({
+    uniforms: { light },
     vertexShader: "varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: "varying vec3 n;void main(){float l=max(dot(n,normalize(vec3(-.6,.6,.55))),0.);float f=pow(1.-max(n.z,0.),2.6);gl_FragColor=vec4(vec3(.027,.043,.082)+vec3(.03,.10,.27)*l+vec3(.03,.36,.85)*f*(.35+l),1.);}"
+    fragmentShader: "varying vec3 n;uniform vec3 light;void main(){float l=max(dot(n,normalize(light)),0.);float f=pow(1.-max(n.z,0.),2.6);gl_FragColor=vec4(vec3(.027,.043,.082)+vec3(.03,.10,.27)*l+vec3(.03,.36,.85)*f*(.35+l),1.);}"
   })));
   // Atmosphère
   const air = new T.Mesh(new T.SphereGeometry(1.22, 48, 32), new T.ShaderMaterial({
@@ -110,11 +117,12 @@
   geo.setAttribute("position", new T.BufferAttribute(P, 3));
   geo.setAttribute("seed", new T.BufferAttribute(S, 1));
   globe.add(new T.Points(geo, new T.ShaderMaterial({
-    ...glow, uniforms: { time, dpr, sweep },
-    vertexShader: `attribute float seed;uniform float time,dpr,sweep;varying float a;varying vec3 c;
+    ...glow, uniforms: { time, dpr, sweep, shock, shockT },
+    vertexShader: `attribute float seed;uniform float time,dpr,sweep,shockT;uniform vec3 shock;varying float a;varying vec3 c;
       void main(){vec4 w=modelMatrix*vec4(position,1.);vec4 v=viewMatrix*w;vec3 nn=normalize(normalMatrix*position);
       float f=max(nn.z,0.);float d=mod(sweep-atan(w.z,w.x),6.28318);float s=exp(-d*1.9);
       float tw=step(.965,seed)*(.5+.5*sin(time*2.+seed*400.));
+      float q=(acos(clamp(dot(normalize(w.xyz),shock),-1.,1.))-shockT*1.25)*9.;s+=exp(-q*q)*1.8*exp(-shockT*.9);
       a=(.45+.55*f)*(1.+s*.9);c=mix(vec3(.30,.60,1.),vec3(.30,.90,1.),clamp(s+tw,0.,1.));
       gl_PointSize=dpr*(3.1+s*1.1+tw*1.8)*(5./-v.z)*.8;gl_Position=projectionMatrix*v;}`,
     fragmentShader: "varying float a;varying vec3 c;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(c,a*smoothstep(.5,.3,r));}"
@@ -168,13 +176,29 @@
     globe.add(g);
   });
 
+  // Un appui sur le globe émet une onde depuis le point touché.
+  const q = new T.Vector3();
+  box.addEventListener("pointerdown", (e) => {
+    if (reduced) return;
+    const r = box.getBoundingClientRect();
+    q.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2, 0.5).unproject(cam).sub(cam.position).normalize();
+    const o = cam.position.clone().sub(scene.position), b = o.dot(q), disc = b * b - o.dot(o) + 1;
+    if (disc < 0) return;
+    shock.value.copy(o).addScaledVector(q, -b - Math.sqrt(disc)).normalize();
+    shockT.value = 0;
+  });
+  document.addEventListener("hbh:start", () => { if (!reduced) view.born = performance.now() / 1000; });
+
+  // Termes techniques en orbite sur le disque radar
+  const orbs = window.HBH.$$(".orb", box);
+
   /* ------------------------------------------------- Rendu */
   const v = new T.Vector3();
   let W = 0, H = 0;
   const size = () => {
     W = box.clientWidth; H = box.clientHeight;
     if (!W || !H) return;
-    const ratio = Math.min(devicePixelRatio || 1, lite ? 1.5 : 2);
+    const ratio = Math.min(devicePixelRatio || 1, lite ? 1.5 : 2, window.HBH.quality < 0.6 ? 1 : 2);
     dpr.value = ratio * Math.max(1, Math.min(H / 850, 3)); // points proportionnels au globe sur grand écran
     renderer.setPixelRatio(ratio);
     renderer.setSize(W, H, false);
@@ -187,8 +211,15 @@
     spin(dt);
     time.value = t;
     sweep.value = (t * 0.75) % 6.28318;
-    globe.rotation.y = view.yaw;
-    tilt.rotation.x = view.pitch;
+    shockT.value += dt;
+    // Arrivée : le globe ralentit d'un tour rapide jusqu'à l'Afrique.
+    const k0 = view.born === Infinity ? 0 : Math.min((performance.now() / 1000 - view.born) / 2.6, 1), late = (1 - k0) ** 4;
+    globe.rotation.y = view.yaw - late * 4.2 + mouse.sx * 0.22;
+    tilt.rotation.x = view.pitch + mouse.sy * 0.16;
+    light.value.set(-0.6 + mouse.sx * 2.6, 0.6 - mouse.sy * 2.4, 0.55);
+    plane.rotation.set(0.3 + mouse.sy * 0.12, 0, -0.24 + mouse.sx * 0.1);
+    plane.scale.setScalar(1 - late * 0.45);
+    scene.position.x = mouse.sx * 0.1;
     scene.position.y = reduced ? 0 : Math.min(scrollY / innerHeight, 1) * 0.28;
     pulses.forEach((p, i) => { const k = (t * 0.5 + i * 0.5) % 1; p.scale.setScalar(1 + k * 2.4); p.material.opacity = 1 - k; });
     renderer.render(scene, cam);
@@ -196,11 +227,21 @@
       v.set(...pos(...CITY[k])).applyMatrix4(globe.matrixWorld);
       const front = v.z - scene.position.z > 0.35;
       v.project(cam);
-      place(el, (v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H, front, k);
+      place(el, (v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H, front && k0 === 1, k);
     }
+    orbs.forEach((el, i) => {
+      const a = t * 0.1 + (i / orbs.length) * 6.28318;
+      v.set(Math.cos(a) * 1.78, 0, Math.sin(a) * 1.78).applyMatrix4(plane.matrixWorld);
+      const back = v.z < 0, hid = back && Math.hypot(v.x - scene.position.x, v.y - scene.position.y) < 1.1;
+      v.project(cam);
+      const x = (v.x * 0.5 + 0.5) * W, edge = innerWidth > 860 ? Math.max(0, Math.min((x / W - 0.2) * 9, 1)) : 1;
+      el.style.transform = `translate(${x}px, ${(-v.y * 0.5 + 0.5) * H}px) translate(-50%, -50%) scale(${back ? 0.82 : 1})`;
+      el.style.opacity = hid || k0 < 1 || x > W - 24 ? 0 : edge * (back ? 0.45 : 1);
+    });
   };
   size();
   redraw = loop(canvas, frame, lite ? 40 : 60);
+  document.addEventListener("hbh:quality", size);
   new ResizeObserver(() => { size(); frame(time.value || 2, 0); }).observe(box);
   canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
 })();

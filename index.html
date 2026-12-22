@@ -26,8 +26,11 @@
   <script src="js/config.js"></script>
   <script src="js/vendor/gsap.min.js" defer></script>
   <script src="js/vendor/ScrollTrigger.min.js" defer></script>
+  <script src="js/details.js" defer></script>
   <script src="js/main.js" defer></script>
+  <script src="js/interactions.js" defer></script>
   <script src="js/particles.js" defer></script>
+  <script src="js/effects.js" defer></script>
   <script src="js/dashboard.js" defer></script>
   <script src="js/animations.js" defer></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Hissein Banaye Hassan","jobTitle":"Senior SOC Analyst","nationality":{"@type":"Country","name":"Tchad"},"address":{"@type":"PostalAddress","addressLocality":"Abidjan","addressCountry":"CI"},"worksFor":{"@type":"Organization","name":"Banque Africaine de Développement"},"knowsAbout":["Security Operations Center","Threat Hunting","Incident Response","SIEM Engineering","Digital Forensics","Threat Intelligence"]}</script>
@@ -60,12 +63,16 @@
   <div class="loader" aria-hidden="true">
     <div class="loader-mark"><span>H</span><span>B</span><span>H</span></div>
     <div class="loader-track"><i></i></div>
+    <i class="loader-half"></i><i class="loader-half"></i>
   </div>
 
   <a class="skip" href="#main">Aller au contenu</a>
   <canvas class="backdrop" id="backdrop" aria-hidden="true"></canvas>
+  <div class="halo" aria-hidden="true"></div>
   <div class="cursor" aria-hidden="true"></div>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
+  <div class="progress" aria-hidden="true"><i></i></div>
   <header class="topbar" id="topbar">
     <div class="topbar-in">
       <a class="logo" href="#home" aria-label="HBH, retour à l'accueil">HB<span>H</span></a>
@@ -80,12 +87,12 @@
           <li><a href="#projects" data-nav="projects">Projects</a></li>
           <li><a href="#contact" data-nav="contact">Contact</a></li>
         </ul>
+        <i class="nav-hover" aria-hidden="true"></i>
         <i class="nav-marker" aria-hidden="true"></i>
       </nav>
       <a class="btn btn-small" data-cv href="assets/cv/CV-Hissein-Banaye-Hassan.pdf" download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Télécharger le CV</a>
       <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Ouvrir le menu"><i></i><i></i></button>
     </div>
-    <div class="progress" aria-hidden="true"><i></i></div>
   </header>
 
   <div class="mobile-menu" id="mobile-menu" inert>
@@ -112,6 +119,12 @@
         <canvas id="globe-canvas" aria-hidden="true"></canvas>
         <span class="city" id="city-abj" aria-hidden="true">Abidjan</span>
         <span class="city city-alt" id="city-ndj" aria-hidden="true">N'Djamena</span>
+        <span class="orb" aria-hidden="true">SIEM</span>
+        <span class="orb" aria-hidden="true">EDR</span>
+        <span class="orb" aria-hidden="true">TTP</span>
+        <span class="orb" aria-hidden="true">IOC</span>
+        <span class="orb" aria-hidden="true">KQL</span>
+        <span class="orb" aria-hidden="true">ATT&amp;CK</span>
         <p class="sr-only">Globe numérique animé centré sur l'Afrique, avec des connexions réseau et un balayage radar. Un arc relie N'Djamena à Abidjan.</p>
       </div>
       <div class="hero-in">
@@ -188,77 +201,89 @@
           </div>
         </header>
         <ul class="caps" id="caps">
-          <li class="cap" data-phase="detecter" data-glow>
+          <li class="cap" data-phase="detecter" data-glow data-tilt>
             <svg class="cap-icon" aria-hidden="true"><use href="#i-soc"/></svg>
             <h3 lang="en">Security Operations Center</h3>
             <p>Exploitation quotidienne d'un SOC : qualification des alertes, escalade, consignes et continuité de la surveillance.</p>
             <span class="cap-phase">Détecter</span>
+            <button type="button" class="card-open" data-card="soc" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Security Operations Center</span></button>
           </li>
-          <li class="cap" data-phase="detecter" data-glow>
+          <li class="cap" data-phase="detecter" data-glow data-tilt>
             <svg class="cap-icon" aria-hidden="true"><use href="#i-monitoring"/></svg>
             <h3 lang="en">Security Monitoring</h3>
             <p>Surveillance continue des journaux et des signaux issus des systèmes, des identités, du cloud et du réseau.</p>
             <span class="cap-phase">Détecter</span>
+            <button type="button" class="card-open" data-card="monitoring" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Security Monitoring</span></button>
           </li>
-          <li class="cap" data-phase="anticiper" data-glow>
+          <li class="cap" data-phase="anticiper" data-glow data-tilt>
             <svg class="cap-icon" aria-hidden="true"><use href="#i-hunting"/></svg>
             <h3 lang="en">Threat Hunting</h3>
             <p>Recherche proactive fondée sur des hypothèses, les TTP des attaquants et les indicateurs de compromission.</p>
             <span class="cap-phase">Anticiper</span>
+            <button type="button" class="card-open" data-card="hunting" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Threat Hunting</span></button>
           </li>
-          <li class="cap" data-phase="repondre" data-glow>
+          <li class="cap" data-phase="repondre" data-glow data-tilt>
             <svg class="cap-icon" aria-hidden="true"><use href="#i-response"/></svg>
             <h3 lang="en">Incident Response</h3>
             <p>Analyse, confinement, éradication et rétablissement, avec une chronologie documentée à chaque étape.</p>
             <span class="cap-phase">Répondre</span>
+            <button type="button" class="card-open" data-card="response" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Incident Response</span></button>
           </li>
-          <li class="cap" data-phase="repondre" data-glow>
+          <li class="cap" data-phase="repondre" data-glow data-tilt>
             <svg class="cap-icon" aria-hidden="true"><use href="#i-forensics"/></svg>
             <h3 lang="en">Digital Forensics</h3>
             <p>Collecte et examen des traces numériques pour reconstituer les faits et préserver les éléments de preuve.</p>
             <span class="cap-phase">Répondre</span>
+            <button type="button" class="card-open" data-card="forensics" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Digital Forensics</span></button>
           </li>
-          <li class="cap" data-phase="anticiper" data-glow>
+          <li class="cap" data-phase="anticiper" data-glow data-tilt>
             <svg class="cap-icon" aria-hidden="true"><use href="#i-intel"/></svg>
             <h3 lang="en">Threat Intelligence</h3>
             <p>Exploitation du renseignement sur les menaces pour contextualiser les alertes et orienter la détection.</p>
             <span class="cap-phase">Anticiper</span>
+            <button type="button" class="card-open" data-card="intel" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Threat Intelligence</span></button>
           </li>
-          <li class="cap" data-phase="detecter" data-glow>
+          <li class="cap" data-phase="detecter" data-glow data-tilt>
             <svg class="cap-icon" aria-hidden="true"><use href="#i-edr"/></svg>
             <h3 lang="en">Endpoint Detection &amp; Response</h3>
             <p>Investigation des processus, des connexions et des comportements suspects sur les postes et les serveurs.</p>
             <span class="cap-phase">Détecter</span>
+            <button type="button" class="card-open" data-card="edr" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Endpoint Detection &amp; Response</span></button>
           </li>
-          <li class="cap" data-phase="proteger" data-glow>
+          <li class="cap" data-phase="proteger" data-glow data-tilt>
             <svg class="cap-icon" aria-hidden="true"><use href="#i-identity"/></svg>
             <h3 lang="en">Identity &amp; Access Security</h3>
             <p>Détection des connexions anormales, des comptes compromis et des élévations de privilèges.</p>
             <span class="cap-phase">Protéger</span>
+            <button type="button" class="card-open" data-card="identity" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Identity &amp; Access Security</span></button>
           </li>
-          <li class="cap" data-phase="detecter" data-glow>
+          <li class="cap" data-phase="detecter" data-glow data-tilt>
             <svg class="cap-icon" aria-hidden="true"><use href="#i-siem"/></svg>
             <h3 lang="en">SIEM Engineering</h3>
             <p>Intégration des sources, écriture et ajustement des règles de corrélation, réduction des faux positifs.</p>
             <span class="cap-phase">Détecter</span>
+            <button type="button" class="card-open" data-card="siem" aria-haspopup="dialog"><span class="sr-only">En savoir plus : SIEM Engineering</span></button>
           </li>
-          <li class="cap" data-phase="anticiper" data-glow>
+          <li class="cap" data-phase="anticiper" data-glow data-tilt>
             <svg class="cap-icon" aria-hidden="true"><use href="#i-vuln"/></svg>
             <h3 lang="en">Vulnerability Management</h3>
             <p>Identification et priorisation des vulnérabilités selon l'exposition réelle et la criticité des actifs.</p>
             <span class="cap-phase">Anticiper</span>
+            <button type="button" class="card-open" data-card="vuln" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Vulnerability Management</span></button>
           </li>
-          <li class="cap" data-phase="proteger" data-glow>
+          <li class="cap" data-phase="proteger" data-glow data-tilt>
             <svg class="cap-icon" aria-hidden="true"><use href="#i-email"/></svg>
             <h3 lang="en">Email Security</h3>
             <p>Analyse des messages suspects, du phishing et des tentatives d'usurpation visant les collaborateurs.</p>
             <span class="cap-phase">Protéger</span>
+            <button type="button" class="card-open" data-card="email" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Email Security</span></button>
           </li>
-          <li class="cap" data-phase="proteger" data-glow>
+          <li class="cap" data-phase="proteger" data-glow data-tilt>
             <svg class="cap-icon" aria-hidden="true"><use href="#i-network"/></svg>
             <h3 lang="en">Network Security</h3>
             <p>Lecture du trafic, contrôle des flux et analyse des événements remontés par les pare-feu.</p>
             <span class="cap-phase">Protéger</span>
+            <button type="button" class="card-open" data-card="network" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Network Security</span></button>
           </li>
         </ul>
       </div>
@@ -266,6 +291,7 @@
 
     <!-- TECHNOLOGIES -->
     <section class="section" id="technologies" aria-labelledby="tech-t">
+      <canvas class="fx" data-fx="stream" aria-hidden="true"></canvas>
       <div class="wrap">
         <header class="head">
           <h2 id="tech-t" data-reveal>Technologies et outils</h2>
@@ -278,10 +304,12 @@
               <li class="tool" data-tilt data-glow>
                 <span class="tool-logo"><img src="assets/icons/microsoft.svg" alt="" width="36" height="36" loading="lazy" decoding="async"></span>
                 <span class="tool-text"><strong>Microsoft Sentinel</strong><span>SIEM cloud, corrélation et règles analytiques</span></span>
+                <button type="button" class="card-open" data-card="t-sentinel" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Microsoft Sentinel</span></button>
               </li>
               <li class="tool" data-tilt data-glow>
                 <span class="tool-logo"><img src="assets/icons/microsoft-defender.svg" alt="" width="36" height="36" loading="lazy" decoding="async"></span>
                 <span class="tool-text"><strong>Microsoft Defender XDR</strong><span>Corrélation des signaux entre domaines</span></span>
+                <button type="button" class="card-open" data-card="t-defender-xdr" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Microsoft Defender XDR</span></button>
               </li>
             </ul>
           </section>
@@ -291,10 +319,12 @@
               <li class="tool" data-tilt data-glow>
                 <span class="tool-logo"><img src="assets/icons/crowdstrike.svg" alt="" width="112" height="21" loading="lazy" decoding="async"></span>
                 <span class="tool-text"><strong>CrowdStrike Falcon</strong><span>Télémétrie et réponse sur les postes</span></span>
+                <button type="button" class="card-open" data-card="t-falcon" aria-haspopup="dialog"><span class="sr-only">En savoir plus : CrowdStrike Falcon</span></button>
               </li>
               <li class="tool" data-tilt data-glow>
                 <span class="tool-logo"><img src="assets/icons/microsoft-defender.svg" alt="" width="36" height="36" loading="lazy" decoding="async"></span>
                 <span class="tool-text"><strong>Microsoft Defender for Endpoint</strong><span>Détection et investigation des hôtes</span></span>
+                <button type="button" class="card-open" data-card="t-mde" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Microsoft Defender for Endpoint</span></button>
               </li>
             </ul>
           </section>
@@ -304,10 +334,12 @@
               <li class="tool" data-tilt data-glow>
                 <span class="tool-logo"><svg class="tool-glyph" aria-hidden="true"><use href="#i-siem"/></svg></span>
                 <span class="tool-text"><strong>Varonis</strong><span>Accès aux données et activité anormale</span></span>
+                <button type="button" class="card-open" data-card="t-varonis" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Varonis</span></button>
               </li>
               <li class="tool" data-tilt data-glow>
                 <span class="tool-logo"><img src="assets/icons/microsoft-purview.svg" alt="" width="36" height="36" loading="lazy" decoding="async"></span>
                 <span class="tool-text"><strong>Microsoft Purview</strong><span>Classification et protection des données</span></span>
+                <button type="button" class="card-open" data-card="t-purview" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Microsoft Purview</span></button>
               </li>
             </ul>
           </section>
@@ -317,10 +349,12 @@
               <li class="tool" data-tilt data-glow>
                 <span class="tool-logo"><img src="assets/icons/cisco.svg" alt="" width="44" height="44" loading="lazy" decoding="async"></span>
                 <span class="tool-text"><strong>Cisco Firepower Threat Defense</strong><span>Pare-feu et prévention des intrusions</span></span>
+                <button type="button" class="card-open" data-card="t-ftd" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Cisco Firepower Threat Defense</span></button>
               </li>
               <li class="tool" data-tilt data-glow>
                 <span class="tool-logo"><img src="assets/icons/cloudflare.svg" alt="" width="60" height="28" loading="lazy" decoding="async"></span>
                 <span class="tool-text"><strong>Cloudflare</strong><span>Protection périmétrique et applicative</span></span>
+                <button type="button" class="card-open" data-card="t-cloudflare" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Cloudflare</span></button>
               </li>
             </ul>
           </section>
@@ -330,10 +364,12 @@
               <li class="tool" data-tilt data-glow>
                 <span class="tool-logo"><svg class="tool-glyph" aria-hidden="true"><use href="#i-email"/></svg></span>
                 <span class="tool-text"><strong>Mimecast</strong><span>Filtrage et analyse des messages</span></span>
+                <button type="button" class="card-open" data-card="t-mimecast" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Mimecast</span></button>
               </li>
               <li class="tool" data-tilt data-glow>
                 <span class="tool-logo"><img src="assets/icons/microsoft-defender.svg" alt="" width="36" height="36" loading="lazy" decoding="async"></span>
                 <span class="tool-text"><strong>Microsoft Defender for Office 365</strong><span>Protection contre le phishing</span></span>
+                <button type="button" class="card-open" data-card="t-mdo" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Microsoft Defender for Office 365</span></button>
               </li>
             </ul>
           </section>
@@ -343,18 +379,22 @@
               <li class="tool" data-tilt data-glow>
                 <span class="tool-logo"><span class="wordmark" aria-hidden="true">KQL</span></span>
                 <span class="tool-text"><strong>Kusto Query Language</strong><span>Requêtes de détection et de recherche</span></span>
+                <button type="button" class="card-open" data-card="t-kql" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Kusto Query Language</span></button>
               </li>
               <li class="tool" data-tilt data-glow>
                 <span class="tool-logo"><span class="wordmark" aria-hidden="true">ATT&amp;CK</span></span>
                 <span class="tool-text"><strong>MITRE ATT&amp;CK</strong><span>Cartographie des tactiques et techniques</span></span>
+                <button type="button" class="card-open" data-card="t-attack" aria-haspopup="dialog"><span class="sr-only">En savoir plus : MITRE ATT&amp;CK</span></button>
               </li>
               <li class="tool" data-tilt data-glow>
                 <span class="tool-logo"><svg class="tool-glyph" aria-hidden="true"><use href="#i-intel"/></svg></span>
                 <span class="tool-text"><strong>Threat Intelligence</strong><span>Enrichissement et contexte des alertes</span></span>
+                <button type="button" class="card-open" data-card="t-ti" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Threat Intelligence</span></button>
               </li>
               <li class="tool" data-tilt data-glow>
                 <span class="tool-logo"><svg class="tool-glyph" aria-hidden="true"><use href="#i-forensics"/></svg></span>
                 <span class="tool-text"><strong>Digital Forensics</strong><span>Analyse des traces et des artefacts</span></span>
+                <button type="button" class="card-open" data-card="t-df" aria-haspopup="dialog"><span class="sr-only">En savoir plus : Digital Forensics</span></button>
               </li>
             </ul>
           </section>
@@ -376,19 +416,25 @@
             <i class="job-node" aria-hidden="true"></i>
             <div class="job-card" data-glow>
               <p class="job-role"><span lang="en">Senior SOC Analyst</span> <span class="chip">Poste actuel</span></p>
-              <button type="button" class="job-toggle" aria-expanded="true" aria-controls="missions-bad">Masquer les missions</button>
+              <button type="button" class="job-toggle" aria-expanded="true" aria-controls="missions-bad" data-what="les missions">Masquer les missions</button>
               <div class="fold" id="missions-bad"><ul class="missions"><li>Surveillance et analyse des événements de sécurité.</li><li>Détection et investigation des activités suspectes.</li><li>Analyse des alertes SIEM et EDR.</li><li>Threat Hunting basé sur les TTP et les IOC.</li><li>Réponse aux incidents de sécurité.</li><li>Analyse des comportements anormaux.</li><li>Protection des identités et des endpoints.</li></ul></div>
             </div>
           </li>
           <li class="job" data-job="wfp">
             <div class="job-org"><h3 lang="en">World Food Programme</h3><p>Tchad</p><p class="job-dates" data-dates hidden></p></div>
             <i class="job-node" aria-hidden="true"></i>
-            <div class="job-card" data-glow><p class="job-role">Expérience en informatique et cybersécurité.</p></div>
+            <div class="job-card" data-glow><p class="job-role">Expérience en informatique et cybersécurité.</p>
+              <button type="button" class="job-toggle" aria-expanded="false" aria-controls="missions-wfp" data-what="le détail">Afficher le détail</button>
+              <div class="fold is-shut" id="missions-wfp"><div class="fold-in"><dl class="job-facts"><div><dt>Domaines</dt><dd>Informatique, cybersécurité</dd></div><div><dt>Pays</dt><dd>Tchad</dd></div></dl><ul class="missions" data-extra="wfp" hidden></ul></div></div>
+            </div>
           </li>
           <li class="job" data-job="adetic">
             <div class="job-org"><h3>ADETIC</h3><p>Tchad</p><p class="job-dates" data-dates hidden></p></div>
             <i class="job-node" aria-hidden="true"></i>
-            <div class="job-card" data-glow><p class="job-role">Expérience dans les infrastructures informatiques et les technologies numériques.</p></div>
+            <div class="job-card" data-glow><p class="job-role">Expérience dans les infrastructures informatiques et les technologies numériques.</p>
+              <button type="button" class="job-toggle" aria-expanded="false" aria-controls="missions-adetic" data-what="le détail">Afficher le détail</button>
+              <div class="fold is-shut" id="missions-adetic"><div class="fold-in"><dl class="job-facts"><div><dt>Domaines</dt><dd>Infrastructures informatiques, technologies numériques</dd></div><div><dt>Pays</dt><dd>Tchad</dd></div></dl><ul class="missions" data-extra="adetic" hidden></ul></div></div>
+            </div>
           </li>
           <li class="timeline-rail" aria-hidden="true" role="presentation"><i></i></li>
         </ol>
@@ -468,32 +514,32 @@
           <p data-reveal>Outils, méthodes et transmission : quatre chantiers menés autour des opérations de sécurité.</p>
         </header>
         <ul class="projects">
-          <li class="project" data-glow>
-            <svg class="project-art" viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="flow" style="--d:0" d="M0 24C150 24 170 120 262 120"/><path class="flow" style="--d:1" d="M0 48C150 48 170 120 262 120"/><path class="flow" style="--d:2" d="M0 72C150 72 170 120 262 120"/><path class="flow" style="--d:3" d="M0 96C150 96 170 120 262 120"/><path class="flow" style="--d:4" d="M0 120C150 120 170 120 262 120"/><path class="flow" style="--d:0" d="M0 144C150 144 170 120 262 120"/><path class="flow" style="--d:1" d="M0 168C150 168 170 120 262 120"/><path class="flow" style="--d:2" d="M0 192C150 192 170 120 262 120"/><path class="flow" style="--d:3" d="M0 216C150 216 170 120 262 120"/><circle class="core" cx="290" cy="120" r="28"/><circle class="core-ring" cx="290" cy="120" r="44"/><circle class="core-ring" cx="290" cy="120" r="62"/><path class="flow out" style="--d:1" d="M318 120C380 120 390 60 440 60"/><rect class="cell" x="440" y="47" width="130" height="26" rx="4"/><path class="flow out" style="--d:2" d="M318 120C380 120 390 120 440 120"/><rect class="hit" x="440" y="107" width="130" height="26" rx="4"/><path class="flow out" style="--d:3" d="M318 120C380 120 390 180 440 180"/><rect class="cell" x="440" y="167" width="130" height="26" rx="4"/></svg>
+          <li class="project" data-glow data-tilt="soft">
+            <div class="project-media"><svg class="project-art" viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="flow" style="--d:0" d="M0 24C150 24 170 120 262 120"/><path class="flow" style="--d:1" d="M0 48C150 48 170 120 262 120"/><path class="flow" style="--d:2" d="M0 72C150 72 170 120 262 120"/><path class="flow" style="--d:3" d="M0 96C150 96 170 120 262 120"/><path class="flow" style="--d:4" d="M0 120C150 120 170 120 262 120"/><path class="flow" style="--d:0" d="M0 144C150 144 170 120 262 120"/><path class="flow" style="--d:1" d="M0 168C150 168 170 120 262 120"/><path class="flow" style="--d:2" d="M0 192C150 192 170 120 262 120"/><path class="flow" style="--d:3" d="M0 216C150 216 170 120 262 120"/><circle class="core" cx="290" cy="120" r="28"/><circle class="core-ring" cx="290" cy="120" r="44"/><circle class="core-ring" cx="290" cy="120" r="62"/><path class="flow out" style="--d:1" d="M318 120C380 120 390 60 440 60"/><rect class="cell" x="440" y="47" width="130" height="26" rx="4"/><path class="flow out" style="--d:2" d="M318 120C380 120 390 120 440 120"/><rect class="hit" x="440" y="107" width="130" height="26" rx="4"/><path class="flow out" style="--d:3" d="M318 120C380 120 390 180 440 180"/><rect class="cell" x="440" y="167" width="130" height="26" rx="4"/></svg></div>
             <div class="project-body">
               <h3>LUNATIC-IT SIEM</h3>
               <p>Conception d'une solution SIEM orientée vers la détection et la surveillance des menaces.</p>
               <button type="button" class="link-btn" data-open="d-lunatic-siem" aria-haspopup="dialog">Ouvrir la fiche<span class="sr-only"> LUNATIC-IT SIEM</span> <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
             </div>
           </li>
-          <li class="project" data-glow>
-            <svg class="project-art" viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect class="warm" x="14" y="14" width="42" height="25" rx="3"/><rect class="warm" x="14" y="45" width="42" height="25" rx="3"/><rect class="cell" x="14" y="76" width="42" height="25" rx="3"/><rect class="warm" x="14" y="138" width="42" height="25" rx="3"/><rect class="warm" x="14" y="169" width="42" height="25" rx="3"/><rect class="cell" x="62" y="14" width="42" height="25" rx="3"/><rect class="hit" x="62" y="45" width="42" height="25" rx="3"/><rect class="cell" x="62" y="76" width="42" height="25" rx="3"/><rect class="cell" x="62" y="107" width="42" height="25" rx="3"/><rect class="cell" x="62" y="138" width="42" height="25" rx="3"/><rect class="cell" x="62" y="200" width="42" height="25" rx="3"/><rect class="warm" x="110" y="14" width="42" height="25" rx="3"/><rect class="cell" x="110" y="45" width="42" height="25" rx="3"/><rect class="hit" x="110" y="76" width="42" height="25" rx="3"/><rect class="cell" x="110" y="107" width="42" height="25" rx="3"/><rect class="cell" x="110" y="138" width="42" height="25" rx="3"/><rect class="cell" x="158" y="14" width="42" height="25" rx="3"/><rect class="cell" x="158" y="45" width="42" height="25" rx="3"/><rect class="hit" x="158" y="76" width="42" height="25" rx="3"/><rect class="cell" x="158" y="107" width="42" height="25" rx="3"/><rect class="cell" x="158" y="138" width="42" height="25" rx="3"/><rect class="cell" x="158" y="169" width="42" height="25" rx="3"/><rect class="cell" x="158" y="200" width="42" height="25" rx="3"/><rect class="cell" x="206" y="14" width="42" height="25" rx="3"/><rect class="warm" x="206" y="45" width="42" height="25" rx="3"/><rect class="cell" x="206" y="76" width="42" height="25" rx="3"/><rect class="cell" x="206" y="107" width="42" height="25" rx="3"/><rect class="hit" x="206" y="138" width="42" height="25" rx="3"/><rect class="cell" x="206" y="169" width="42" height="25" rx="3"/><rect class="cell" x="206" y="200" width="42" height="25" rx="3"/><rect class="cell" x="254" y="14" width="42" height="25" rx="3"/><rect class="cell" x="254" y="45" width="42" height="25" rx="3"/><rect class="cell" x="254" y="76" width="42" height="25" rx="3"/><rect class="cell" x="254" y="107" width="42" height="25" rx="3"/><rect class="warm" x="254" y="138" width="42" height="25" rx="3"/><rect class="cell" x="254" y="169" width="42" height="25" rx="3"/><rect class="cell" x="254" y="200" width="42" height="25" rx="3"/><rect class="cell" x="302" y="14" width="42" height="25" rx="3"/><rect class="warm" x="302" y="45" width="42" height="25" rx="3"/><rect class="cell" x="302" y="76" width="42" height="25" rx="3"/><rect class="hit" x="302" y="107" width="42" height="25" rx="3"/><rect class="warm" x="302" y="169" width="42" height="25" rx="3"/><rect class="cell" x="302" y="200" width="42" height="25" rx="3"/><rect class="warm" x="350" y="14" width="42" height="25" rx="3"/><rect class="cell" x="350" y="45" width="42" height="25" rx="3"/><rect class="cell" x="350" y="76" width="42" height="25" rx="3"/><rect class="cell" x="350" y="107" width="42" height="25" rx="3"/><rect class="cell" x="350" y="138" width="42" height="25" rx="3"/><rect class="cell" x="350" y="169" width="42" height="25" rx="3"/><rect class="cell" x="350" y="200" width="42" height="25" rx="3"/><rect class="cell" x="398" y="14" width="42" height="25" rx="3"/><rect class="cell" x="398" y="45" width="42" height="25" rx="3"/><rect class="warm" x="398" y="76" width="42" height="25" rx="3"/><rect class="cell" x="398" y="107" width="42" height="25" rx="3"/><rect class="cell" x="398" y="138" width="42" height="25" rx="3"/><rect class="hit" x="398" y="169" width="42" height="25" rx="3"/><rect class="cell" x="398" y="200" width="42" height="25" rx="3"/><rect class="warm" x="446" y="14" width="42" height="25" rx="3"/><rect class="cell" x="446" y="45" width="42" height="25" rx="3"/><rect class="cell" x="446" y="76" width="42" height="25" rx="3"/><rect class="cell" x="446" y="107" width="42" height="25" rx="3"/><rect class="warm" x="446" y="169" width="42" height="25" rx="3"/><rect class="cell" x="494" y="14" width="42" height="25" rx="3"/><rect class="warm" x="494" y="45" width="42" height="25" rx="3"/><rect class="warm" x="494" y="107" width="42" height="25" rx="3"/><rect class="warm" x="494" y="138" width="42" height="25" rx="3"/><rect class="cell" x="494" y="169" width="42" height="25" rx="3"/><rect class="cell" x="494" y="200" width="42" height="25" rx="3"/><rect class="cell" x="542" y="14" width="42" height="25" rx="3"/><rect class="cell" x="542" y="45" width="42" height="25" rx="3"/><rect class="cell" x="542" y="76" width="42" height="25" rx="3"/><rect class="warm" x="542" y="107" width="42" height="25" rx="3"/><rect class="cell" x="542" y="169" width="42" height="25" rx="3"/><rect class="cell" x="542" y="200" width="42" height="25" rx="3"/><path class="trail" d="M83 57.5 L131 88.5 L179 88.5 L227 150.5 L323 119.5 L419 181.5"/></svg>
+          <li class="project" data-glow data-tilt="soft">
+            <div class="project-media"><svg class="project-art" viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect class="warm" x="14" y="14" width="42" height="25" rx="3"/><rect class="warm" x="14" y="45" width="42" height="25" rx="3"/><rect class="cell" x="14" y="76" width="42" height="25" rx="3"/><rect class="warm" x="14" y="138" width="42" height="25" rx="3"/><rect class="warm" x="14" y="169" width="42" height="25" rx="3"/><rect class="cell" x="62" y="14" width="42" height="25" rx="3"/><rect class="hit" x="62" y="45" width="42" height="25" rx="3"/><rect class="cell" x="62" y="76" width="42" height="25" rx="3"/><rect class="cell" x="62" y="107" width="42" height="25" rx="3"/><rect class="cell" x="62" y="138" width="42" height="25" rx="3"/><rect class="cell" x="62" y="200" width="42" height="25" rx="3"/><rect class="warm" x="110" y="14" width="42" height="25" rx="3"/><rect class="cell" x="110" y="45" width="42" height="25" rx="3"/><rect class="hit" x="110" y="76" width="42" height="25" rx="3"/><rect class="cell" x="110" y="107" width="42" height="25" rx="3"/><rect class="cell" x="110" y="138" width="42" height="25" rx="3"/><rect class="cell" x="158" y="14" width="42" height="25" rx="3"/><rect class="cell" x="158" y="45" width="42" height="25" rx="3"/><rect class="hit" x="158" y="76" width="42" height="25" rx="3"/><rect class="cell" x="158" y="107" width="42" height="25" rx="3"/><rect class="cell" x="158" y="138" width="42" height="25" rx="3"/><rect class="cell" x="158" y="169" width="42" height="25" rx="3"/><rect class="cell" x="158" y="200" width="42" height="25" rx="3"/><rect class="cell" x="206" y="14" width="42" height="25" rx="3"/><rect class="warm" x="206" y="45" width="42" height="25" rx="3"/><rect class="cell" x="206" y="76" width="42" height="25" rx="3"/><rect class="cell" x="206" y="107" width="42" height="25" rx="3"/><rect class="hit" x="206" y="138" width="42" height="25" rx="3"/><rect class="cell" x="206" y="169" width="42" height="25" rx="3"/><rect class="cell" x="206" y="200" width="42" height="25" rx="3"/><rect class="cell" x="254" y="14" width="42" height="25" rx="3"/><rect class="cell" x="254" y="45" width="42" height="25" rx="3"/><rect class="cell" x="254" y="76" width="42" height="25" rx="3"/><rect class="cell" x="254" y="107" width="42" height="25" rx="3"/><rect class="warm" x="254" y="138" width="42" height="25" rx="3"/><rect class="cell" x="254" y="169" width="42" height="25" rx="3"/><rect class="cell" x="254" y="200" width="42" height="25" rx="3"/><rect class="cell" x="302" y="14" width="42" height="25" rx="3"/><rect class="warm" x="302" y="45" width="42" height="25" rx="3"/><rect class="cell" x="302" y="76" width="42" height="25" rx="3"/><rect class="hit" x="302" y="107" width="42" height="25" rx="3"/><rect class="warm" x="302" y="169" width="42" height="25" rx="3"/><rect class="cell" x="302" y="200" width="42" height="25" rx="3"/><rect class="warm" x="350" y="14" width="42" height="25" rx="3"/><rect class="cell" x="350" y="45" width="42" height="25" rx="3"/><rect class="cell" x="350" y="76" width="42" height="25" rx="3"/><rect class="cell" x="350" y="107" width="42" height="25" rx="3"/><rect class="cell" x="350" y="138" width="42" height="25" rx="3"/><rect class="cell" x="350" y="169" width="42" height="25" rx="3"/><rect class="cell" x="350" y="200" width="42" height="25" rx="3"/><rect class="cell" x="398" y="14" width="42" height="25" rx="3"/><rect class="cell" x="398" y="45" width="42" height="25" rx="3"/><rect class="warm" x="398" y="76" width="42" height="25" rx="3"/><rect class="cell" x="398" y="107" width="42" height="25" rx="3"/><rect class="cell" x="398" y="138" width="42" height="25" rx="3"/><rect class="hit" x="398" y="169" width="42" height="25" rx="3"/><rect class="cell" x="398" y="200" width="42" height="25" rx="3"/><rect class="warm" x="446" y="14" width="42" height="25" rx="3"/><rect class="cell" x="446" y="45" width="42" height="25" rx="3"/><rect class="cell" x="446" y="76" width="42" height="25" rx="3"/><rect class="cell" x="446" y="107" width="42" height="25" rx="3"/><rect class="warm" x="446" y="169" width="42" height="25" rx="3"/><rect class="cell" x="494" y="14" width="42" height="25" rx="3"/><rect class="warm" x="494" y="45" width="42" height="25" rx="3"/><rect class="warm" x="494" y="107" width="42" height="25" rx="3"/><rect class="warm" x="494" y="138" width="42" height="25" rx="3"/><rect class="cell" x="494" y="169" width="42" height="25" rx="3"/><rect class="cell" x="494" y="200" width="42" height="25" rx="3"/><rect class="cell" x="542" y="14" width="42" height="25" rx="3"/><rect class="cell" x="542" y="45" width="42" height="25" rx="3"/><rect class="cell" x="542" y="76" width="42" height="25" rx="3"/><rect class="warm" x="542" y="107" width="42" height="25" rx="3"/><rect class="cell" x="542" y="169" width="42" height="25" rx="3"/><rect class="cell" x="542" y="200" width="42" height="25" rx="3"/><path class="trail" d="M83 57.5 L131 88.5 L179 88.5 L227 150.5 L323 119.5 L419 181.5"/></svg></div>
             <div class="project-body">
               <h3>Threat Hunting Framework</h3>
               <p>Méthodologie de recherche proactive des cybermenaces.</p>
               <button type="button" class="link-btn" data-open="d-hunting-framework" aria-haspopup="dialog">Ouvrir la fiche<span class="sr-only"> Threat Hunting Framework</span> <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
             </div>
           </li>
-          <li class="project" data-glow>
-            <svg class="project-art" viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="flow" style="--d:0" d="M70 120C135.0 120 135.0 60 200 60"/><path class="flow" style="--d:0" d="M70 120C135.0 120 135.0 180 200 180"/><path class="flow" style="--d:1" d="M200 60C265.0 60 265.0 120 330 120"/><path class="flow" style="--d:2" d="M200 180C265.0 180 265.0 120 330 120"/><path class="flow" style="--d:3" d="M330 120C395.0 120 395.0 60 460 60"/><path class="flow" style="--d:3" d="M330 120C395.0 120 395.0 180 460 180"/><path class="flow" style="--d:4" d="M460 60C505.0 60 505.0 120 550 120"/><path class="flow" style="--d:5" d="M460 180C505.0 180 505.0 120 550 120"/><rect class="node" x="46" y="96" width="48" height="48" rx="10"/><circle class="dot" cx="70" cy="120" r="5"/><rect class="node" x="176" y="36" width="48" height="48" rx="10"/><circle class="dot" cx="200" cy="60" r="5"/><rect class="node" x="176" y="156" width="48" height="48" rx="10"/><circle class="dot" cx="200" cy="180" r="5"/><rect class="hit" x="306" y="96" width="48" height="48" rx="10"/><circle class="dot" cx="330" cy="120" r="5"/><rect class="node" x="436" y="36" width="48" height="48" rx="10"/><circle class="dot" cx="460" cy="60" r="5"/><rect class="node" x="436" y="156" width="48" height="48" rx="10"/><circle class="dot" cx="460" cy="180" r="5"/><rect class="node" x="526" y="96" width="48" height="48" rx="10"/><circle class="dot" cx="550" cy="120" r="5"/></svg>
+          <li class="project" data-glow data-tilt="soft">
+            <div class="project-media"><svg class="project-art" viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="flow" style="--d:0" d="M70 120C135.0 120 135.0 60 200 60"/><path class="flow" style="--d:0" d="M70 120C135.0 120 135.0 180 200 180"/><path class="flow" style="--d:1" d="M200 60C265.0 60 265.0 120 330 120"/><path class="flow" style="--d:2" d="M200 180C265.0 180 265.0 120 330 120"/><path class="flow" style="--d:3" d="M330 120C395.0 120 395.0 60 460 60"/><path class="flow" style="--d:3" d="M330 120C395.0 120 395.0 180 460 180"/><path class="flow" style="--d:4" d="M460 60C505.0 60 505.0 120 550 120"/><path class="flow" style="--d:5" d="M460 180C505.0 180 505.0 120 550 120"/><rect class="node" x="46" y="96" width="48" height="48" rx="10"/><circle class="dot" cx="70" cy="120" r="5"/><rect class="node" x="176" y="36" width="48" height="48" rx="10"/><circle class="dot" cx="200" cy="60" r="5"/><rect class="node" x="176" y="156" width="48" height="48" rx="10"/><circle class="dot" cx="200" cy="180" r="5"/><rect class="hit" x="306" y="96" width="48" height="48" rx="10"/><circle class="dot" cx="330" cy="120" r="5"/><rect class="node" x="436" y="36" width="48" height="48" rx="10"/><circle class="dot" cx="460" cy="60" r="5"/><rect class="node" x="436" y="156" width="48" height="48" rx="10"/><circle class="dot" cx="460" cy="180" r="5"/><rect class="node" x="526" y="96" width="48" height="48" rx="10"/><circle class="dot" cx="550" cy="120" r="5"/></svg></div>
             <div class="project-body">
               <h3>SOC Automation</h3>
               <p>Automatisation et optimisation des opérations SOC.</p>
               <button type="button" class="link-btn" data-open="d-soc-automation" aria-haspopup="dialog">Ouvrir la fiche<span class="sr-only"> SOC Automation</span> <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
             </div>
           </li>
-          <li class="project" data-glow>
-            <svg class="project-art" viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><ellipse class="core-ring" cx="300" cy="120" rx="84" ry="42"/><circle class="hot-dot" cx="383.6" cy="120.7" r="5"/><path class="flow" style="--d:0" d="M300 120L383.6 120.7"/><circle class="hot-dot" cx="340.5" cy="156.6" r="5"/><path class="flow" style="--d:1" d="M300 120L340.5 156.6"/><circle class="hot-dot" cx="256.9" cy="155.8" r="5"/><path class="flow" style="--d:2" d="M300 120L256.9 155.8"/><circle class="hot-dot" cx="216.4" cy="119.3" r="5"/><path class="flow" style="--d:3" d="M300 120L216.4 119.3"/><circle class="hot-dot" cx="259.5" cy="83.4" r="5"/><path class="flow" style="--d:4" d="M300 120L259.5 83.4"/><circle class="hot-dot" cx="343.1" cy="84.2" r="5"/><path class="flow" style="--d:0" d="M300 120L343.1 84.2"/><ellipse class="core-ring" cx="300" cy="120" rx="148" ry="74"/><circle class="hot-dot" cx="172.9" cy="158.1" r="4"/><path class="flow" style="--d:0" d="M300 120L172.9 158.1"/><circle class="dot" cx="151.9" cy="117.7" r="4"/><path class="flow" style="--d:1" d="M300 120L151.9 117.7"/><circle class="hot-dot" cx="177.9" cy="78.0" r="4"/><path class="flow" style="--d:2" d="M300 120L177.9 78.0"/><circle class="dot" cx="242.7" cy="51.7" r="4"/><path class="flow" style="--d:3" d="M300 120L242.7 51.7"/><circle class="hot-dot" cx="325.7" cy="47.0" r="4"/><path class="flow" style="--d:4" d="M300 120L325.7 47.0"/><circle class="dot" cx="400.5" cy="65.5" r="4"/><path class="flow" style="--d:0" d="M300 120L400.5 65.5"/><circle class="hot-dot" cx="443.4" cy="101.4" r="4"/><path class="flow" style="--d:1" d="M300 120L443.4 101.4"/><circle class="dot" cx="440.8" cy="143.1" r="4"/><path class="flow" style="--d:2" d="M300 120L440.8 143.1"/><circle class="hot-dot" cx="393.5" cy="177.5" r="4"/><path class="flow" style="--d:3" d="M300 120L393.5 177.5"/><circle class="dot" cx="316.5" cy="193.6" r="4"/><path class="flow" style="--d:4" d="M300 120L316.5 193.6"/><circle class="hot-dot" cx="234.3" cy="186.4" r="4"/><path class="flow" style="--d:0" d="M300 120L234.3 186.4"/><ellipse class="core-ring" cx="300" cy="120" rx="213" ry="106"/><circle class="hot-dot" cx="397.0" cy="25.3" r="4"/><path class="flow" style="--d:0" d="M300 120L397.0 25.3"/><circle class="hot-dot" cx="458.9" cy="49.2" r="4"/><path class="flow" style="--d:1" d="M300 120L458.9 49.2"/><circle class="hot-dot" cx="499.3" cy="82.7" r="4"/><path class="flow" style="--d:2" d="M300 120L499.3 82.7"/><circle class="hot-dot" cx="512.8" cy="121.2" r="4"/><path class="flow" style="--d:3" d="M300 120L512.8 121.2"/><circle class="hot-dot" cx="497.5" cy="159.6" r="4"/><path class="flow" style="--d:4" d="M300 120L497.5 159.6"/><circle class="hot-dot" cx="455.6" cy="192.6" r="4"/><path class="flow" style="--d:0" d="M300 120L455.6 192.6"/><circle class="hot-dot" cx="392.7" cy="215.8" r="4"/><path class="flow" style="--d:1" d="M300 120L392.7 215.8"/><circle class="hot-dot" cx="317.2" cy="226.1" r="4"/><path class="flow" style="--d:2" d="M300 120L317.2 226.1"/><circle class="hot-dot" cx="239.4" cy="222.0" r="4"/><path class="flow" style="--d:3" d="M300 120L239.4 222.0"/><circle class="hot-dot" cx="169.8" cy="204.2" r="4"/><path class="flow" style="--d:4" d="M300 120L169.8 204.2"/><circle class="hot-dot" cx="117.8" cy="175.0" r="4"/><path class="flow" style="--d:0" d="M300 120L117.8 175.0"/><circle class="hot-dot" cx="90.4" cy="138.4" r="4"/><path class="flow" style="--d:1" d="M300 120L90.4 138.4"/><circle class="hot-dot" cx="91.3" cy="99.3" r="4"/><path class="flow" style="--d:2" d="M300 120L91.3 99.3"/><circle class="hot-dot" cx="120.4" cy="63.0" r="4"/><path class="flow" style="--d:3" d="M300 120L120.4 63.0"/><circle class="hot-dot" cx="173.7" cy="34.4" r="4"/><path class="flow" style="--d:4" d="M300 120L173.7 34.4"/><circle class="hot-dot" cx="244.1" cy="17.3" r="4"/><path class="flow" style="--d:0" d="M300 120L244.1 17.3"/><circle class="hot-dot" cx="322.0" cy="14.2" r="4"/><path class="flow" style="--d:1" d="M300 120L322.0 14.2"/><circle class="core" cx="300" cy="120" r="18"/></svg>
+          <li class="project" data-glow data-tilt="soft">
+            <div class="project-media"><svg class="project-art" viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><ellipse class="core-ring" cx="300" cy="120" rx="84" ry="42"/><circle class="hot-dot" cx="383.6" cy="120.7" r="5"/><path class="flow" style="--d:0" d="M300 120L383.6 120.7"/><circle class="hot-dot" cx="340.5" cy="156.6" r="5"/><path class="flow" style="--d:1" d="M300 120L340.5 156.6"/><circle class="hot-dot" cx="256.9" cy="155.8" r="5"/><path class="flow" style="--d:2" d="M300 120L256.9 155.8"/><circle class="hot-dot" cx="216.4" cy="119.3" r="5"/><path class="flow" style="--d:3" d="M300 120L216.4 119.3"/><circle class="hot-dot" cx="259.5" cy="83.4" r="5"/><path class="flow" style="--d:4" d="M300 120L259.5 83.4"/><circle class="hot-dot" cx="343.1" cy="84.2" r="5"/><path class="flow" style="--d:0" d="M300 120L343.1 84.2"/><ellipse class="core-ring" cx="300" cy="120" rx="148" ry="74"/><circle class="hot-dot" cx="172.9" cy="158.1" r="4"/><path class="flow" style="--d:0" d="M300 120L172.9 158.1"/><circle class="dot" cx="151.9" cy="117.7" r="4"/><path class="flow" style="--d:1" d="M300 120L151.9 117.7"/><circle class="hot-dot" cx="177.9" cy="78.0" r="4"/><path class="flow" style="--d:2" d="M300 120L177.9 78.0"/><circle class="dot" cx="242.7" cy="51.7" r="4"/><path class="flow" style="--d:3" d="M300 120L242.7 51.7"/><circle class="hot-dot" cx="325.7" cy="47.0" r="4"/><path class="flow" style="--d:4" d="M300 120L325.7 47.0"/><circle class="dot" cx="400.5" cy="65.5" r="4"/><path class="flow" style="--d:0" d="M300 120L400.5 65.5"/><circle class="hot-dot" cx="443.4" cy="101.4" r="4"/><path class="flow" style="--d:1" d="M300 120L443.4 101.4"/><circle class="dot" cx="440.8" cy="143.1" r="4"/><path class="flow" style="--d:2" d="M300 120L440.8 143.1"/><circle class="hot-dot" cx="393.5" cy="177.5" r="4"/><path class="flow" style="--d:3" d="M300 120L393.5 177.5"/><circle class="dot" cx="316.5" cy="193.6" r="4"/><path class="flow" style="--d:4" d="M300 120L316.5 193.6"/><circle class="hot-dot" cx="234.3" cy="186.4" r="4"/><path class="flow" style="--d:0" d="M300 120L234.3 186.4"/><ellipse class="core-ring" cx="300" cy="120" rx="213" ry="106"/><circle class="hot-dot" cx="397.0" cy="25.3" r="4"/><path class="flow" style="--d:0" d="M300 120L397.0 25.3"/><circle class="hot-dot" cx="458.9" cy="49.2" r="4"/><path class="flow" style="--d:1" d="M300 120L458.9 49.2"/><circle class="hot-dot" cx="499.3" cy="82.7" r="4"/><path class="flow" style="--d:2" d="M300 120L499.3 82.7"/><circle class="hot-dot" cx="512.8" cy="121.2" r="4"/><path class="flow" style="--d:3" d="M300 120L512.8 121.2"/><circle class="hot-dot" cx="497.5" cy="159.6" r="4"/><path class="flow" style="--d:4" d="M300 120L497.5 159.6"/><circle class="hot-dot" cx="455.6" cy="192.6" r="4"/><path class="flow" style="--d:0" d="M300 120L455.6 192.6"/><circle class="hot-dot" cx="392.7" cy="215.8" r="4"/><path class="flow" style="--d:1" d="M300 120L392.7 215.8"/><circle class="hot-dot" cx="317.2" cy="226.1" r="4"/><path class="flow" style="--d:2" d="M300 120L317.2 226.1"/><circle class="hot-dot" cx="239.4" cy="222.0" r="4"/><path class="flow" style="--d:3" d="M300 120L239.4 222.0"/><circle class="hot-dot" cx="169.8" cy="204.2" r="4"/><path class="flow" style="--d:4" d="M300 120L169.8 204.2"/><circle class="hot-dot" cx="117.8" cy="175.0" r="4"/><path class="flow" style="--d:0" d="M300 120L117.8 175.0"/><circle class="hot-dot" cx="90.4" cy="138.4" r="4"/><path class="flow" style="--d:1" d="M300 120L90.4 138.4"/><circle class="hot-dot" cx="91.3" cy="99.3" r="4"/><path class="flow" style="--d:2" d="M300 120L91.3 99.3"/><circle class="hot-dot" cx="120.4" cy="63.0" r="4"/><path class="flow" style="--d:3" d="M300 120L120.4 63.0"/><circle class="hot-dot" cx="173.7" cy="34.4" r="4"/><path class="flow" style="--d:4" d="M300 120L173.7 34.4"/><circle class="hot-dot" cx="244.1" cy="17.3" r="4"/><path class="flow" style="--d:0" d="M300 120L244.1 17.3"/><circle class="hot-dot" cx="322.0" cy="14.2" r="4"/><path class="flow" style="--d:1" d="M300 120L322.0 14.2"/><circle class="core" cx="300" cy="120" r="18"/></svg></div>
             <div class="project-body">
               <h3>Cybersecurity Education</h3>
               <p>Initiatives de formation et de sensibilisation en cybersécurité.</p>
@@ -506,6 +552,7 @@
 
     <!-- LAB -->
     <section class="section lab" id="lab" aria-labelledby="lab-t">
+      <canvas class="fx" data-fx="rain" aria-hidden="true"></canvas>
       <div class="wrap wrap-wide">
         <header class="head">
           <h2 id="lab-t" lang="en" data-reveal>Cybersecurity Lab</h2>
@@ -534,15 +581,29 @@
               <div class="chart"><canvas id="c-network" role="img" aria-label="Carte réseau simulée : Internet, pare-feu, messagerie, identités, serveurs, postes, cloud et SIEM."></canvas></div>
             </section>
 
-            <section class="panel p-intel" aria-labelledby="p3">
-              <div class="panel-head"><h3 id="p3" lang="en">Threat Intelligence Overview</h3><p class="panel-note">Signaux par tactique ATT&amp;CK</p></div>
-              <ul class="tactics" id="tactics"></ul>
+            <section class="panel p-radar" aria-labelledby="p7">
+              <div class="panel-head"><h3 id="p7">Radar de détection</h3><p class="panel-note" id="radar-note">0 contact</p></div>
+              <div class="chart"><canvas id="c-radar" role="img" aria-label="Radar simulé : chaque point est un signal suspect ou critique fictif, révélé au passage du balayage."></canvas></div>
             </section>
 
             <section class="panel p-detect" aria-labelledby="p4">
               <div class="panel-head"><h3 id="p4" lang="en">Threat Detection</h3>
                 <div class="seg" role="group" aria-label="Filtrer le flux par sévérité"><button type="button" data-sev="all" aria-pressed="true">Tout</button><button type="button" data-sev="susp" aria-pressed="false">Suspect</button><button type="button" data-sev="crit" aria-pressed="false">Critique</button></div></div>
               <ol class="stream" id="stream" tabindex="0" aria-label="Flux d'événements simulés"></ol>
+            </section>
+
+            <section class="panel p-intel" aria-labelledby="p3">
+              <div class="panel-head"><h3 id="p3" lang="en">Threat Intelligence</h3>
+                <div class="seg tabs" role="tablist" aria-label="Vue du renseignement"><button type="button" role="tab" id="tab-tac" aria-controls="view-tac" aria-selected="true">Tactiques</button><button type="button" role="tab" id="tab-ioc" aria-controls="view-ioc" aria-selected="false" tabindex="-1">Indicateurs</button></div></div>
+              <div class="views">
+                <div role="tabpanel" id="view-tac" aria-labelledby="tab-tac"><ul class="tactics" id="tactics"></ul></div>
+                <div role="tabpanel" id="view-ioc" aria-labelledby="tab-ioc" hidden><ul class="iocs" id="iocs"></ul></div>
+              </div>
+            </section>
+
+            <section class="panel p-queue" aria-labelledby="p8">
+              <div class="panel-head"><h3 id="p8">Alertes à investiguer</h3><p class="panel-note" id="queue-note"></p></div>
+              <ul class="queue" id="queue"></ul>
             </section>
 
             <section class="panel p-endpoints" aria-labelledby="p5">
@@ -555,7 +616,7 @@
               <div class="panel-head"><h3 id="p6" lang="en">Incident Response</h3><p class="panel-note" id="ir-clock">En veille</p></div>
               <ol class="steps" id="steps"><li>Détection</li><li>Qualification</li><li>Confinement</li><li>Éradication</li><li>Rétablissement</li></ol>
               <div class="ir-brief" aria-live="polite"><p id="ir-text">Aucun incident en cours. Le scénario simule un phishing suivi d'une exécution de code sur un poste.</p></div>
-              <button type="button" class="btn" id="ir-action">Lancer le scénario</button>
+              <button type="button" class="btn btn-primary" id="ir-action">Lancer le scénario</button>
             </section>
           </div>
         </div>
@@ -564,6 +625,7 @@
 
     <!-- CONTACT -->
     <section class="section contact" id="contact" aria-labelledby="contact-t">
+      <canvas class="fx" data-fx="rain" aria-hidden="true"></canvas>
       <div class="wrap">
         <h2 id="contact-t" lang="en" data-reveal>LET'S SECURE THE DIGITAL FUTURE.</h2>
         <div class="contact-grid">
@@ -617,6 +679,18 @@
 
   <a class="to-top" href="#home" aria-label="Retour en haut de la page"><svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><circle class="ring-p" cx="24" cy="24" r="22" pathLength="1"/></svg><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></a>
 
+  <dialog class="sheet sheet-card" id="card-sheet" aria-labelledby="card-title">
+    <div class="sheet-inner">
+      <button type="button" class="sheet-close" data-close aria-label="Fermer la fiche"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <div class="card-swap" id="card-swap"></div>
+    </div>
+  </dialog>
+  <dialog class="sheet sheet-alert" id="alert-sheet" aria-labelledby="alert-title">
+    <div class="sheet-inner">
+      <button type="button" class="sheet-close" data-close aria-label="Fermer la fiche"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <div id="alert-body"></div>
+    </div>
+  </dialog>
   <dialog class="sheet" id="d-lunatic-siem" aria-labelledby="d-lunatic-siem-t">
     <div class="sheet-inner">
       <button type="button" class="sheet-close" data-close aria-label="Fermer la fiche"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>

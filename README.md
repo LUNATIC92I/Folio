@@ -20,11 +20,11 @@ Tout se règle dans **`js/config.js`**. Un champ vide n'est pas affiché.
 | `cv` | Fichier du bouton « Télécharger le CV ». Le PDF fourni a été généré à partir du contenu du site : remplacez-le par votre CV |
 | `yearsOfExperience` | Fiche et compteur |
 | `form.endpoint` | Service d'envoi du formulaire |
-| `experience` | Dates de chaque poste |
+| `experience` | Dates de chaque poste, et lignes de détail (`details`) |
 | `certifications` | Statut réel : `acquise`, `preparation` ou `objectif` (valeur par défaut partout) |
 | `projects` | Liens de démonstration, dépôts GitHub et résultats |
 
-Les textes (missions, descriptions, technologies des projets) se modifient dans `index.html`.
+Les textes (missions, descriptions, technologies des projets) se modifient dans `index.html`. Ceux des fiches Expertise et Technologies sont dans `js/details.js`.
 
 ### Formulaire de contact
 
@@ -55,9 +55,12 @@ css/style.css         Fondations et composants
 css/animations.css    Animations CSS et mouvement réduit
 css/responsive.css    Du téléphone à la 4K
 js/config.js          Informations personnelles
+js/details.js         Textes des fiches Expertise et Technologies
 js/main.js            Navigation, filtres, fiches, formulaire, chargement
-js/animations.js      Animations au défilement et au pointeur
-js/particles.js       Fond animé et onde de télémétrie
+js/interactions.js    Curseur, relief 3D, boutons magnétiques, retours tactiles
+js/animations.js      Introduction et animations au défilement
+js/particles.js       Fond animé, onde de télémétrie, suivi de la cadence
+js/effects.js         Pluie numérique et flux de données
 js/globe.js           Globe 3D (globe-data.js : relief des continents)
 js/dashboard.js       Cybersecurity Lab
 js/vendor/            Bibliothèques et licences
@@ -66,7 +69,7 @@ assets/               Images, icônes, polices, CV
 
 ## Choix techniques
 
-- **Performance** : les canvas ne tournent que s'ils sont visibles ; particules et résolution réduites sur mobile.
+- **Performance** : les canvas ne tournent que s'ils sont visibles ; particules et résolution réduites sur mobile, puis abaissées automatiquement si la cadence passe sous 24 images par seconde.
 - **Accessibilité** : navigation au clavier, focus visible, `prefers-reduced-motion` respecté, contenu lisible sans WebGL.
 - **Sécurité** : Content Security Policy dans la page, sans script en ligne. À l'hébergement, ajoutez les en-têtes `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff` et `Strict-Transport-Security`.
 - **Cybersecurity Lab** : données fictives, adresses IP réservées à la documentation (RFC 5737).
