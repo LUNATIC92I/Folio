@@ -1,0 +1,101 @@
+/* ==========================================================================
+   HBH Portfolio | Adaptations aux écrans
+   ========================================================================== */
+
+/* Très grands écrans et 4K : tout est en rem, l'échelle suit la racine */
+@media (min-width: 2200px) { html { font-size: 20px; } }
+@media (min-width: 3000px) { html { font-size: 27px; } }
+
+@media (max-width: 1240px) {
+  .nav, .topbar .btn { display: none; }
+  .burger { display: block; }
+}
+@media (min-width: 1241px) { .mobile-menu { display: none; } }
+@media (min-width: 1241px) and (max-width: 1400px) { .nav a { padding-inline: .6rem; font-size: .875rem; } .topbar-in { gap: 1rem; } }
+
+@media (max-width: 1080px) {
+  .caps { grid-template-columns: repeat(3, 1fr); }
+  .cap { min-height: 17rem; }
+  .cap:nth-child(n) { border-width: 0 1px 1px 0; border-radius: 0; }
+  .cap:nth-child(3n) { border-right: 0; }
+  .cap:nth-child(n+10) { border-bottom: 0; }
+  .rack:nth-child(n) { grid-column: span 3; }
+  .rack-data .tool, .rack-network .tool, .rack-email .tool { flex-direction: column; align-items: flex-start; }
+  .rack-data .tool-logo, .rack-network .tool-logo, .rack-email .tool-logo { width: auto; }
+  .rack ul, .rack-detect ul { grid-template-columns: 1fr 1fr; }
+  .cert-group { grid-template-columns: 1fr; }
+  .cert { min-height: 13rem; }
+  .panel:nth-child(n) { grid-column: span 12; }
+  .p-intel, .p-endpoints { order: 1; } .p-response { order: -1; }
+  .footer-top { grid-template-columns: 1fr 1fr; }
+}
+
+/* Tablettes portrait et téléphones : le globe passe sous le texte */
+@media (max-width: 860px) {
+  .hero { display: flex; flex-direction: column; align-items: stretch; min-height: 0; padding: calc(var(--bar) + 2rem) 0 0; }
+  .hero::before { background: radial-gradient(80vw 80vw at 50% 78%, rgba(23, 107, 255, .3), transparent 70%); }
+  .hero-copy { width: 100%; max-width: 36rem; }
+  h1 { font-size: clamp(2.9rem, 15.5vw, 6rem); }
+  .globe { position: relative; width: 100%; height: min(108vw, 40rem); margin-top: -1rem; order: 2; }
+  .hud { position: relative; order: 3; bottom: auto; flex-wrap: wrap; gap: 1rem 1.5rem; padding-bottom: 1rem; }
+  .hud-item { flex: 1; }
+  .hud-wave { width: 100%; flex: 1 0 100%; margin: 0; }
+  .head, .about-grid, .contact-grid { grid-template-columns: 1fr; }
+  .head { align-items: start; }
+
+  .path { grid-template-columns: 1fr; gap: 2rem; padding: 0 0 0 2rem; }
+  .path::before, .path::after { top: .5rem; bottom: 0; right: auto; width: 2px; height: auto; }
+  .path::after { background: linear-gradient(180deg, var(--violet), var(--blue) 45%, var(--cyan)); transform: scaleY(var(--p)); transform-origin: 50% 0; }
+  .path i { top: .45rem; left: calc(-2rem - 6px); }
+
+  .timeline-rail { left: 7px; }
+  .job { grid-template-columns: 1fr; gap: 1.1rem; padding-left: 2.2rem; }
+  .job-org { padding: 0; text-align: left; }
+  .job-node { left: 8px; }
+  .job-card { margin: 0; }
+
+  .project:nth-child(n) { grid-column: span 12; }
+  .project-art { height: clamp(12rem, 45vw, 20rem); }
+  .sheet-cols { grid-template-columns: 1fr; }
+  .console-bar { flex-direction: column; align-items: stretch; }
+  .console-actions .btn { flex: 1; }
+}
+
+@media (max-width: 640px) {
+  body { font-size: 1rem; }
+  .stats { grid-template-columns: 1fr 1fr; gap: 2rem 1.25rem; }
+  .caps { grid-template-columns: 1fr; }
+  .cap { min-height: 0; display: grid; grid-template-columns: 2.4rem 1fr; gap: 0 1.1rem; padding: 1.4rem 1.2rem; }
+  .cap:nth-child(n) { border-width: 0 0 1px; }
+  .cap:last-child { border-bottom: 0; }
+  .cap-icon { width: 2.2rem; height: 2.2rem; grid-row: span 3; }
+  .cap h3 { margin: 0 0 .4rem; }
+  .cap-phase { padding-top: .6rem; }
+  .rack:nth-child(n) { grid-column: span 6; }
+  .rack ul, .rack-siem ul, .rack-endpoint ul, .rack-detect ul { grid-template-columns: 1fr; }
+  .rack .tool:nth-child(n) { flex-direction: row; align-items: center; }
+  .rack .tool .tool-logo { width: 5.4rem; justify-content: center; }
+  .rack-detect .wordmark { font-size: 1.15rem; }
+  .cert { flex-basis: 100%; min-height: 0; }
+  .panel { padding: 1.1rem .95rem; }
+  .stream li { grid-template-columns: 4.4rem 1fr auto; gap: .15rem .6rem; }
+  .stream em { grid-area: 1 / 3; white-space: nowrap; }
+  .stream p { grid-column: 1 / -1; }
+  .endpoints { grid-template-columns: repeat(12, 1fr); }
+  .steps { grid-template-columns: 1fr; gap: 0; }
+  .steps li { padding: .45rem 0 .45rem .9rem; border-top: 0; border-left: 3px solid #26324E; }
+  .kpis { justify-content: space-between; gap: 1rem; }
+  .form { grid-template-columns: 1fr; }
+  .form .btn, .hero-actions .btn { width: 100%; }
+  .footer-top { grid-template-columns: 1fr; }
+  .copy { padding-right: 4rem; }
+}
+
+/* Téléphones en paysage */
+@media (max-height: 520px) and (min-width: 861px) { .hud { display: none; } .hero { padding-bottom: 2rem; min-height: 34rem; } }
+
+@media (forced-colors: active) { .stats b, .logo span { color: CanvasText; } }
+@media print {
+  .loader, .backdrop, .topbar, .to-top, .globe, .hud, .lab, .mobile-menu, .cursor { display: none !important; }
+  .motion [data-reveal] { opacity: 1 !important; }
+}

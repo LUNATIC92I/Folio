@@ -1,0 +1,338 @@
+/**
+ * dashboard.js | Cybersecurity Lab.
+ * Simulation locale : toutes les données sont fictives. Les adresses IP viennent des
+ * plages réservées à la documentation (RFC 5737) et les hôtes portent le préfixe DEMO.
+ */
+(() => {
+  "use strict";
+  const { $, $$, loop, fit, reduced } = window.HBH;
+  const COL = { info: "#2F7BFF", susp: "#00A6CC", crit: "#F0506A", ink: "#F5F7FA", mute: "#929BAD", line: "rgba(146,170,220,.14)", bg: "#0D1424" };
+  const NAME = { info: "Informatif", susp: "Suspect", crit: "Critique", soc: "Analyste" };
+  const KEYS = ["info", "susp", "crit"];
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const box = $("#console");
+
+  const HOSTS = 72, BINS = 36, BAD = 41;
+  const host = (n) => `DEMO-WS-${String(n + 1).padStart(3, "0")}`;
+  const ip = () => pick(["192.0.2.", "198.51.100.", "203.0.113."]) + int(2, 250);
+
+  const state = {
+    bins: [], total: { info: 0, susp: 0, crit: 0 }, paused: false, stage: 0, attack: 0, since: 0,
+    tactics: { "Initial Access": 0, Execution: 0, "Credential Access": 0, Discovery: 0, "Lateral Movement": 0, "Command and Control": 0 },
+    nodes: {}
+  };
+
+  /* ------------------------------------------------- Catalogue d'événements fictifs */
+  const FEED = {
+    info: [
+      () => ["Connexion réussie, facteur supplémentaire validé", host(int(0, HOSTS - 1))],
+      () => ["Mise à jour des signatures terminée", host(int(0, HOSTS - 1))],
+      () => [`Flux autorisé vers ${ip()}:443`, "DEMO-FW-01"],
+      () => ["Message analysé, aucune menace", "DEMO-MAIL"],
+      () => ["Synchronisation des journaux", "DEMO-SIEM"]
+    ],
+    susp: [
+      () => ["Échecs de connexion répétés (T1110)", "DEMO-IDP", "Credential Access"],
+      () => ["Lien suspect mis en quarantaine (T1566.002)", "DEMO-MAIL", "Initial Access"],
+      () => ["Énumération de comptes du domaine (T1087)", host(int(0, HOSTS - 1)), "Discovery"],
+      () => ["PowerShell avec commande encodée (T1059.001)", host(int(0, HOSTS - 1)), "Execution"],
+      () => [`Balayage de ports depuis ${ip()} (T1046)`, "DEMO-FW-01", "Discovery"],
+      () => [`Requêtes périodiques vers ${ip()} (T1071)`, "DEMO-FW-01", "Command and Control"]
+    ]
+  };
+
+  /* ------------------------------------------------- Flux */
+  const stream = $("#stream");
+  const log = (sev, msg, src, tactic) => {
+    const li = document.createElement("li");
+    li.className = `${sev} new`;
+    const cell = (tag, txt) => { const n = document.createElement(tag); n.textContent = txt; li.append(n); };
+    cell("time", new Date().toLocaleTimeString("fr-FR"));
+    cell("strong", NAME[sev]);
+    cell("p", msg);
+    cell("em", src);
+    stream.prepend(li);
+    while (stream.children.length > 70) stream.lastChild.remove();
+    if (tactic) state.tactics[tactic]++;
+  };
+  $$("[data-sev]").forEach((b) => b.addEventListener("click", () => {
+    $$("[data-sev]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    stream.dataset.show = b.dataset.sev;
+  }));
+
+  /* ------------------------------------------------- Tactiques et indicateurs */
+  const list = $("#tactics"), rows = {};
+  Object.keys(state.tactics).forEach((k) => {
+    const li = document.createElement("li"), s = document.createElement("span"), b = document.createElement("b"), i = document.createElement("i");
+    s.textContent = k;
+    s.lang = "en";
+    li.append(s, b, i);
+    list.append(li);
+    rows[k] = { b, i };
+  });
+  const paint = () => {
+    const max = Math.max(8, ...Object.values(state.tactics));
+    for (const [k, v] of Object.entries(state.tactics)) {
+      rows[k].b.textContent = v;
+      rows[k].i.style.setProperty("--w", `${(v / max) * 100}%`);
+    }
+    const f = (x) => x.toLocaleString("fr-FR"), t = state.total;
+    $("#k-total").textContent = f(t.info + t.susp + t.crit);
+    $("#k-susp").textContent = f(t.susp);
+    $("#k-crit").textContent = f(t.crit);
+  };
+
+  /* ------------------------------------------------- Endpoints */
+  const grid = $("#endpoints"), cells = Array.from({ length: HOSTS }, () => grid.appendChild(document.createElement("i")));
+  const epNote = $("#ep-note"), epText = epNote.textContent;
+  const stateOf = (c) => c.classList.contains("bad") ? "compromis" : c.classList.contains("iso") ? "isolé" : c.className ? "actif" : "calme";
+  grid.addEventListener("pointerover", (e) => { const i = cells.indexOf(e.target); epNote.textContent = i < 0 ? epText : `${host(i)}, ${stateOf(cells[i])}`; });
+  grid.addEventListener("pointerleave", () => { epNote.textContent = epText; });
+  const flicker = () => {
+    for (let k = 0; k < 9; k++) {
+      const c = pick(cells);
+      if (!c.classList.contains("bad") && !c.classList.contains("iso")) c.className = pick(["", "", "a1", "a1", "a2"]);
+    }
+  };
+
+  /* ------------------------------------------------- Graphique des événements */
+  const cv = $("#c-events"), tip = $("#tip-events");
+  let hover = -1, shift = 0;
+  const geo = (w) => { const L = 34, bw = (w - L) / BINS; return { L, bw }; };
+  const drawEvents = (dt = 0) => {
+    const { ctx, w, h } = fit(cv);
+    if (!w) return;
+    const { L, bw } = geo(w), top = 8, H = h - top - 22;
+    const sum = (b) => b.info + b.susp + b.crit;
+    const peak = Math.max(40, ...state.bins.map(sum)), max = Math.ceil(peak / 20) * 20;
+    shift = Math.max(0, shift - dt * 3.2);
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = '12px "Manrope", sans-serif';
+    ctx.textBaseline = "middle";
+    for (let g = 0; g <= 2; g++) {
+      const y = top + H - (H * g) / 2;
+      ctx.fillStyle = COL.line;
+      ctx.fillRect(L, Math.round(y), w - L, 1);
+      ctx.fillStyle = COL.mute;
+      ctx.textAlign = "right";
+      ctx.fillText((max * g) / 2, L - 8, y);
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(L, 0, w - L, h - 21);
+    ctx.clip();
+    state.bins.forEach((b, i) => {
+      const x = L + (i + shift) * bw + 1.5, W = Math.max(2, Math.min(bw - 3, 20));
+      let y = top + H;
+      ctx.globalAlpha = hover < 0 || hover === i ? 1 : 0.45;
+      KEYS.forEach((k) => {
+        if (!b[k]) return;
+        const v = Math.max((b[k] / max) * H, 2);
+        ctx.fillStyle = COL[k];
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y - v, W, v, k === "crit" ? [3, 3, 0, 0] : 1); else ctx.rect(x, y - v, W, v);
+        ctx.fill();
+        y -= v + 2;
+      });
+    });
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = COL.mute;
+    ctx.textAlign = "left";
+    ctx.fillText("il y a 1 min", L, h - 7);
+    ctx.textAlign = "right";
+    ctx.fillText("maintenant", w, h - 7);
+  };
+  const showTip = () => {
+    const b = state.bins[hover];
+    if (!b) { tip.hidden = true; return; }
+    tip.replaceChildren(...KEYS.map((k) => { const d = document.createElement("div"), n = document.createElement("b"); n.textContent = b[k]; d.append(`${NAME[k]} : `, n); return d; }));
+    tip.hidden = false;
+    const { L, bw } = geo(cv.clientWidth), x = L + (hover + 1) * bw + 8;
+    tip.style.transform = `translate(${Math.max(0, x + tip.offsetWidth > cv.clientWidth ? x - bw - tip.offsetWidth - 16 : x)}px, 8px)`;
+  };
+  const setHover = (i) => { hover = i; showTip(); if (reduced || state.paused) drawEvents(); };
+  cv.addEventListener("pointermove", (e) => { const { L, bw } = geo(cv.clientWidth), i = Math.floor((e.offsetX - L) / bw); setHover(i >= 0 && i < BINS ? i : -1); });
+  cv.addEventListener("pointerleave", () => setHover(-1));
+  cv.addEventListener("blur", () => setHover(-1));
+  cv.addEventListener("keydown", (e) => {
+    const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    setHover(Math.max(0, Math.min(BINS - 1, hover < 0 ? BINS - 1 : hover + d)));
+  });
+
+  /* ------------------------------------------------- Carte réseau */
+  const net = $("#c-network"), note = $("#net-note"), noteText = window.HBH.fine ? note.textContent : "Touchez un nœud";
+  note.textContent = noteText;
+  const NODES = {
+    web: ["Internet", 0.09, 0.5], fw: ["Pare-feu", 0.29, 0.5], mail: ["Messagerie", 0.5, 0.15], idp: ["Identités", 0.5, 0.85],
+    siem: ["SIEM", 0.53, 0.5], cloud: ["Cloud", 0.76, 0.14], srv: ["Serveurs", 0.88, 0.5], ws: ["Postes", 0.76, 0.86]
+  };
+  const EDGES = [["web", "fw"], ["fw", "mail"], ["fw", "siem"], ["fw", "idp"], ["mail", "cloud"], ["mail", "ws", 1], ["idp", "ws"], ["siem", "srv"], ["siem", "cloud"], ["siem", "ws"], ["cloud", "srv"], ["srv", "ws"]];
+  let packets = [], over = null;
+  const drawNet = (t, dt = 0) => {
+    const { ctx, w, h } = fit(net);
+    if (!w) return;
+    const at = (k) => [NODES[k][1] * w, 14 + NODES[k][2] * (h - 40)];
+    ctx.clearRect(0, 0, w, h);
+    ctx.lineWidth = 1;
+    const hot = (a, b) => state.nodes[a] === "bad" && state.nodes[b] === "bad";
+    EDGES.forEach(([a, b]) => {
+      const [x, y] = at(a), [u, v] = at(b), cut = [a, b].includes("ws") && state.stage >= 3 && state.stage < 5;
+      ctx.strokeStyle = hot(a, b) ? COL.crit : over && (a === over || b === over) ? "rgba(0,212,255,.9)" : "rgba(146,170,220,.24)";
+      ctx.setLineDash(cut ? [3, 7] : []);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(u, v);
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    if (!state.paused && !reduced && packets.length < 26 && Math.random() < 0.3) {
+      const e = pick(EDGES), back = Math.random() < 0.4;
+      packets.push({ a: e[back ? 1 : 0], b: e[back ? 0 : 1], p: 0, v: 0.35 + Math.random() * 0.5 });
+    }
+    packets = packets.filter((p) => (p.p += p.v * dt) < 1);
+    for (const p of packets) {
+      const [x, y] = at(p.a), [u, v] = at(p.b);
+      ctx.fillStyle = hot(p.a, p.b) ? "#FF9AAA" : "#7DDFFF";
+      ctx.beginPath();
+      ctx.arc(x + (u - x) * p.p, y + (v - y) * p.p, 2.2, 0, 6.284);
+      ctx.fill();
+    }
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.font = '600 12.5px "Manrope", sans-serif';
+    for (const [k, [label]] of Object.entries(NODES)) {
+      const [x, y] = at(k), bad = state.nodes[k] === "bad", iso = state.nodes[k] === "iso", r = k === "siem" ? 13 : 10;
+      if (bad && !reduced) {
+        const q = (t * 0.9) % 1;
+        ctx.strokeStyle = `rgba(240,80,106,${1 - q})`;
+        ctx.beginPath();
+        ctx.arc(x, y, r + q * 20, 0, 6.284);
+        ctx.stroke();
+      }
+      ctx.fillStyle = bad ? COL.crit : k === "siem" ? "#176BFF" : "#16233F";
+      ctx.strokeStyle = bad ? "#FF9AAA" : iso ? COL.ink : over === k ? "#00D4FF" : "rgba(146,170,220,.6)";
+      ctx.lineWidth = iso ? 2 : 1.25;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, 6.284);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = COL.ink;
+      ctx.fillText(label, Math.max(28, Math.min(w - 28, x)), y + r + 5);
+    }
+  };
+  net.addEventListener("pointermove", (e) => {
+    const w = net.clientWidth, h = net.clientHeight;
+    over = Object.keys(NODES).find((k) => Math.hypot(NODES[k][1] * w - e.offsetX, 14 + NODES[k][2] * (h - 40) - e.offsetY) < 26) || null;
+    const st = { bad: "activité malveillante simulée", iso: "segment isolé" }[state.nodes[over]] || "activité normale";
+    note.textContent = over ? `${NODES[over][0]}, ${st}` : noteText;
+    if (reduced || state.paused) drawNet(0);
+  });
+  net.addEventListener("pointerleave", () => { over = null; note.textContent = noteText; if (reduced || state.paused) drawNet(0); });
+
+  /* ------------------------------------------------- Horloge de simulation */
+  const bin = () => {
+    const base = 17 + Math.sin(state.bins.length * 0.5 + Date.now() / 9000) * 7;
+    const hot = state.stage === 1 || state.stage === 2;
+    return { info: Math.round(base + Math.random() * 9), susp: int(1, 4) + (hot ? int(8, 16) : 0), crit: hot ? int(4, 11) : 0 };
+  };
+  const tick = () => {
+    const b = bin();
+    state.bins.push(b);
+    if (state.bins.length > BINS) { state.bins.shift(); if (!reduced) shift = 1; }
+    KEYS.forEach((k) => { state.total[k] += b[k]; });
+    const sev = Math.random() < 0.3 ? "susp" : "info";
+    const [msg, src, tac] = pick(FEED[sev])();
+    log(sev, msg, src, tac);
+    flicker();
+    paint();
+    if (hover >= 0) showTip();
+    if (reduced) { drawEvents(); drawNet(0); }
+  };
+
+  /* ------------------------------------------------- Scénario de réponse */
+  const run = $("#lab-run"), act = $("#ir-action"), text = $("#ir-text"), clock = $("#ir-clock"), steps = $$("#steps li");
+  const T0 = [
+    ["susp", "Message avec lien suspect remis à un utilisateur (T1566.002)", "DEMO-MAIL", "Initial Access", () => { state.nodes.mail = "bad"; }],
+    ["crit", "PowerShell encodé lancé depuis le navigateur (T1059.001)", host(BAD), "Execution", () => { state.nodes.ws = "bad"; cells[BAD].className = "bad"; }],
+    ["crit", "Lecture de la mémoire LSASS (T1003.001)", host(BAD), "Credential Access"],
+    ["crit", "Balise sortante régulière vers 203.0.113.66 (T1071.001)", "DEMO-FW-01", "Command and Control"]
+  ];
+  const STAGES = {
+    1: ["", "Une chaîne d'attaque se dessine : phishing, exécution de code, puis accès aux identifiants. Corrélation des signaux en cours."],
+    2: [`Isoler ${host(BAD)}`, `Alerte qualifiée : ${host(BAD)} est compromis et communique avec l'extérieur. La priorité est de couper cette communication.`, "Alerte qualifiée comme incident, priorité haute"],
+    3: ["Éradiquer la menace", "Poste isolé : la balise sortante est coupée et les preuves en mémoire sont préservées. Il reste à retirer la persistance et à révoquer les sessions.", `${host(BAD)} isolé du réseau`],
+    4: ["Rétablir le poste", "Processus arrêtés, adresse bloquée au pare-feu, sessions révoquées et mot de passe réinitialisé. Le poste peut être remis en service sous surveillance.", "Menace éradiquée, sessions révoquées"],
+    5: ["Rejouer le scénario", "Incident clos. Dernière étape d'un bon SOC : transformer ce cas en règle de détection pour repérer le prochain plus tôt.", `${host(BAD)} rétabli, surveillance renforcée`]
+  };
+  const go = (s) => {
+    state.stage = s;
+    const [btn, msg, entry] = STAGES[s];
+    text.textContent = msg;
+    act.hidden = !btn;
+    act.textContent = btn || act.textContent;
+    if (entry) log("soc", entry, "DEMO-SOC");
+    steps.forEach((li, i) => {
+      li.className = i < s - 1 || s === 5 ? "done" : i === s - 1 ? "live" : "";
+      if (i === s - 1 && s < 5) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
+    box.classList.toggle("is-alert", s === 1 || s === 2);
+    run.disabled = s < 5;
+    run.textContent = s < 5 ? "Scénario en cours" : "Rejouer le scénario";
+    if (s === 3) { state.nodes = { ws: "iso" }; cells[BAD].className = "iso"; }
+    if (s === 5) { state.nodes = {}; cells[BAD].className = "a1"; }
+    paint();
+    if (reduced || state.paused) drawNet(0);
+  };
+  let timers = [];
+  const start = () => {
+    timers.forEach(clearTimeout);
+    if (state.paused) pause(false);
+    state.since = Date.now();
+    go(1);
+    timers = T0.map(([sev, msg, src, tac, fx], i) => setTimeout(() => {
+      log(sev, msg, src, tac);
+      if (fx) fx();
+      paint();
+      if (reduced) drawNet(0);
+    }, 500 + i * 1500));
+    timers.push(setTimeout(() => go(2), 7200));
+  };
+  run.addEventListener("click", () => {
+    start();
+    // Sur petit écran, la suite se joue dans le panneau de réponse.
+    if (innerWidth < 1081) $(".p-response").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+  });
+  act.addEventListener("click", () => { if (state.stage === 0 || state.stage === 5) start(); else go(state.stage + 1); });
+
+  const pauseBtn = $("#lab-pause");
+  const pause = (on) => {
+    state.paused = on;
+    pauseBtn.setAttribute("aria-pressed", on);
+    $("span", pauseBtn).textContent = on ? "Reprendre" : "Pause";
+    $("use", pauseBtn).setAttribute("href", on ? "#i-play" : "#i-pause");
+  };
+  pauseBtn.addEventListener("click", () => pause(!state.paused));
+
+  /* ------------------------------------------------- Démarrage */
+  for (let i = 0; i < BINS; i++) { const b = bin(); state.bins.push(b); KEYS.forEach((k) => { state.total[k] += b[k]; }); }
+  for (let i = 0; i < 12; i++) { const s = i % 3 === 1 ? "susp" : "info", [m, src, tac] = pick(FEED[s])(); log(s, m, src, tac); }
+  $$(".new", stream).forEach((n) => n.classList.remove("new"));
+  for (let i = 0; i < 6; i++) flicker();
+  paint();
+
+  let visible = false;
+  new IntersectionObserver((e) => { visible = e[e.length - 1].isIntersecting; }).observe(box);
+  setInterval(() => {
+    if (!visible || document.hidden) return;
+    if (state.stage > 0 && state.stage < 5) clock.textContent = `En cours depuis ${Math.round((Date.now() - state.since) / 1000)} s`;
+    else clock.textContent = state.stage === 5 ? "Incident clos" : "En veille";
+  }, 500);
+  setInterval(() => { if (visible && !state.paused && !document.hidden) tick(); }, reduced ? 4000 : 1700);
+  loop(cv, (t, dt) => drawEvents(dt), 40);
+  loop(net, (t, dt) => drawNet(t, state.paused ? 0 : dt), 40);
+  new ResizeObserver(() => { drawEvents(); drawNet(0); }).observe(box);
+})();
