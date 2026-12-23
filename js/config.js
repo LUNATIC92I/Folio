@@ -7,7 +7,7 @@ window.HBH = window.HBH || {};
 
 window.HBH.config = {
   // Coordonnées
-  email: "",                                  // ex. "prenom.nom@domaine.com"
+  email: "",                                  // visible publiquement une fois renseigné, ex. "prenom.nom@domaine.com"
   linkedin: "",                               // URL complète du profil
   github: "https://github.com/lunatic92i",
   cv: "assets/cv/CV-Hissein-Banaye-Hassan.pdf",
@@ -22,31 +22,39 @@ window.HBH.config = {
     extra: {}
   },
 
-  // Dates libres, ex. { start: "Janvier 2022", end: "Aujourd'hui" }
+  // Dates libres, ex. { start: "Janvier 2022", end: "mars 2024" }
   // details : lignes ajoutées au détail du poste, ex. ["Administration du parc informatique."]
   experience: {
-    bad:    { start: "", end: "", details: [] },
-    wfp:    { start: "", end: "", details: [] },
-    adetic: { start: "", end: "", details: [] }
+    bad:     { start: "Depuis janvier 2025", end: "", details: [] },
+    wfp:     { start: "Août 2022", end: "décembre 2025", details: [] },
+    ecobank: { start: "Juin 2020", end: "juillet 2022", details: [] },
+    adetic:  { start: "Septembre 2019", end: "juin 2020", details: [] }
   },
 
   // status : "acquise" | "preparation" | "objectif"
   // date et url (lien de vérification) ne sont affichés que pour une certification acquise.
   certifications: {
-    "security-plus": { status: "objectif", date: "", url: "" },
-    "cysa-plus":     { status: "objectif", date: "", url: "" },
-    "ceh":           { status: "objectif", date: "", url: "" },
-    "sc-200":        { status: "objectif", date: "", url: "" },
-    "cism":          { status: "objectif", date: "", url: "" },
-    "cissp":         { status: "objectif", date: "", url: "" },
-    "iso-27001":     { status: "objectif", date: "", url: "" }
+    "cissp":     { status: "acquise", date: "", url: "" },
+    "cism":      { status: "acquise", date: "", url: "" },
+    "cllmsp":    { status: "acquise", date: "2026", url: "" },
+    "csocf":     { status: "acquise", date: "2026", url: "" },
+    "ccep":      { status: "acquise", date: "2025", url: "" },
+    "cip":       { status: "acquise", date: "2025", url: "" },
+    "sc-200":    { status: "acquise", date: "2023", url: "" },
+    "cysa-plus": { status: "acquise", date: "2022", url: "" },
+    "ceh":       { status: "acquise", date: "2022", url: "" },
+    "cnss":      { status: "acquise", date: "2019", url: "" }
   },
 
-  // results : liste de phrases, ex. ["Trois sources de journaux intégrées."]
+  // results : si la liste est remplie, elle remplace les résultats affichés dans la fiche.
   projects: {
-    "lunatic-siem":      { demo: "", repo: "", results: [] },
+    "regional-soc":      { demo: "", repo: "", results: [] },
     "hunting-framework": { demo: "", repo: "", results: [] },
     "soc-automation":    { demo: "", repo: "", results: [] },
+    "ueba":              { demo: "", repo: "", results: [] },
+    "red-blue":          { demo: "", repo: "", results: [] },
+    "iso-27001":         { demo: "", repo: "", results: [] },
+    "lunatic-siem":      { demo: "", repo: "", results: [] },
     "education":         { demo: "", repo: "", results: [] }
   }
 };

@@ -146,9 +146,10 @@
   gsap.fromTo("#timeline", { "--p": 0 }, { "--p": 1, ease: "none", scrollTrigger: { trigger: "#timeline", start: "top 60%", end: "bottom 60%", scrub: 0.4 } });
   $$(".job").forEach((j) => ScrollTrigger.create({ trigger: j, start: "top 60%", end: "max", onToggle: (s) => j.classList.toggle("is-lit", s.isActive || s.progress === 1) }));
   $$("[data-count]").forEach((n) => {
-    const end = +n.textContent, o = { v: 0 };
-    n.textContent = "0";
-    gsap.to(o, { v: end, duration: 1.6, ease: "power2.out", onUpdate: () => { n.textContent = Math.round(o.v); }, scrollTrigger: { trigger: n, start: "top 92%", once: true } });
+    const end = +n.dataset.count || +n.textContent, o = { v: 0 }, last = n.textContent, tail = n.dataset.suffix || "";
+    const show = (v) => { n.textContent = String(Math.round(v)).replace(/(\d)(?=(\d{3})+$)/g, "$1\u00a0") + tail; };
+    show(0);
+    gsap.to(o, { v: end, duration: 1.6, ease: "power2.out", onUpdate: () => show(o.v), onComplete: () => { n.textContent = last; }, scrollTrigger: { trigger: n, start: "top 92%", once: true } });
   });
 
   /* Parallaxe entre les couches */

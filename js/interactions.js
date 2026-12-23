@@ -115,6 +115,7 @@
       pre.append(code);
       nodes.push(el("h3", "", "Exemple de requête : échecs de connexion répétés"), pre);
     }
+    if (d.proof) nodes.push(el("h3", "", "Dans mon parcours"), el("p", "proof", d.proof));
     const tags = el("div", "links");
     d.links.filter(cardOf).forEach((k) => {
       const b = el("button", "link-tag", nameOf(k));

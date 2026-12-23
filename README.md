@@ -17,12 +17,12 @@ Tout se règle dans **`js/config.js`**. Un champ vide n'est pas affiché.
 | Champ | Effet |
 |---|---|
 | `email`, `linkedin`, `github` | Liens de la section Contact et du pied de page |
-| `cv` | Fichier du bouton « Télécharger le CV ». Le PDF fourni a été généré à partir du contenu du site : remplacez-le par votre CV |
+| `cv` | Fichier du bouton « Télécharger le CV ». Version publique du CV, sans email ni téléphone |
 | `yearsOfExperience` | Fiche et compteur |
 | `form.endpoint` | Service d'envoi du formulaire |
 | `experience` | Dates de chaque poste, et lignes de détail (`details`) |
-| `certifications` | Statut réel : `acquise`, `preparation` ou `objectif` (valeur par défaut partout) |
-| `projects` | Liens de démonstration, dépôts GitHub et résultats |
+| `certifications` | Statut réel : `acquise`, `preparation` ou `objectif` |
+| `projects` | Liens de démonstration et dépôts GitHub ; `results` remplace les résultats de la fiche |
 
 Les textes (missions, descriptions, technologies des projets) se modifient dans `index.html`. Ceux des fiches Expertise et Technologies sont dans `js/details.js`.
 
